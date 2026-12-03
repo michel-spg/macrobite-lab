@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Angular vs React · MacroBite Lab</title>
+<link rel="stylesheet" href="assets/lab.css">
+<style>
+.viewport { border: 1px solid var(--line); border-radius: 6px; background: var(--paper); overflow: hidden; }
+.viewport .url { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--card); }
+.viewport .screen { height: 150px; display: grid; place-items: center; padding: 10px; transition: background .3s; }
+.viewport .screen .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+.viewport .screen .cards i { height: 70px; border-radius: 4px; background: var(--accent-soft); border: 1px solid var(--accent); animation: swapin .4s; }
+.spinner { width: 26px; height: 26px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 0.9rem; min-height: 120px; }
+.steps li { animation: fadein .25s ease-out; }
+.counter { display: grid; gap: 10px; align-content: start; }
+.counter .big { font-family: var(--font-display); font-size: 2.6rem; font-weight: 600; line-height: 1; }
+.counter .dbg { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+.rerender { animation: flash .7s; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Chapters"></nav>
+  <main>
+    <header class="hero">
+      <div class="eyebrow">Unit 01 · SPA</div>
+      <h1>Same ideas, <em>new syntax</em>.</h1>
+      <p class="lead">Angular and React with Next.js both build Single Page Applications: the browser loads one page and JavaScript takes over navigation and updates. If you know Angular, you already know most concepts. This unit translates them.</p>
+    </header>
+
+    <section id="philosophy" data-nav="Framework or library?">
+      <div class="eyebrow"></div>
+      <h2>Framework or library?</h2>
+      <p>Angular is a complete, opinionated framework. React only renders components; Next.js adds routing, server rendering and build tooling. Switch between the three and compare what is built in.</p>
+      <div class="seg" role="group" aria-label="Framework" id="fwSeg">
+        <button type="button" aria-pressed="true" data-v="ng">Angular</button>
+        <button type="button" aria-pressed="false" data-v="react">React alone</button>
+        <button type="button" aria-pressed="false" data-v="next">React + Next.js</button>
+      </div>
+      <div class="card"><div class="tiles" id="fwTiles"></div></div>
+      <div class="row" style="gap:16px; font-size:0.85rem; color:var(--muted)"><span><span class="pill ok">built in</span></span><span><span class="pill" style="color:var(--signal)">partly / extra setup</span></span><span><span class="pill" style="color:var(--muted)">not included</span></span></div>
+    </section>
+
+    <section id="syntax" data-nav="Same idea, new syntax">
+      <div class="eyebrow"></div>
+      <h2>Same idea, new syntax</h2>
+      <p>Pick a concept. Left Angular, right React. Look for the pattern: React has almost no template syntax, it is plain JavaScript inside JSX.</p>
+      <div class="seg" role="group" aria-label="Concept" id="synSeg">
+        <button type="button" aria-pressed="true" data-v="component">Component</button>
+        <button type="button" aria-pressed="false" data-v="display">Display data</button>
+        <button type="button" aria-pressed="false" data-v="props">Props</button>
+        <button type="button" aria-pressed="false" data-v="if">Conditional</button>
+        <button type="button" aria-pressed="false" data-v="list">List</button>
+        <button type="button" aria-pressed="false" data-v="events">Events</button>
+        <button type="button" aria-pressed="false" data-v="link">Link</button>
+      </div>
+      <div class="codepair">
+        <div class="card"><h3><span class="tag-ng">Angular</span></h3><pre id="synNg"></pre></div>
+        <div class="card"><h3><span class="tag-react">React (Next.js)</span></h3><pre id="synReact"></pre></div>
+      </div>
+      <div class="note" id="synNote"></div>
+      <p class="mono" style="font-size:0.85rem; color:var(--muted)" id="synCount"></p>
+    </section>
+
+    <section id="rendering" data-nav="Where is the page rendered?">
+      <div class="eyebrow"></div>
+      <h2>Where is the page rendered?</h2>
+      <p>Angular renders in the browser by default (CSR). In Next.js, components are <strong>Server Components</strong> by default (SSR): the HTML arrives finished. Play both and watch when the recipes become visible.</p>
+      <div class="row"><button class="btn primary" id="renderPlay" type="button">Load /recipes</button></div>
+      <div class="grid2">
+        <div class="card" style="display:grid; gap:10px">
+          <h3><span class="tag-ng">Angular</span> · client-side rendering</h3>
+          <div class="viewport"><div class="url">localhost:4200/recipes</div><div class="screen" id="csrScreen"></div></div>
+          <ol class="steps" id="csrSteps"></ol>
+        </div>
+        <div class="card" style="display:grid; gap:10px">
+          <h3><span class="tag-react">Next.js</span> · Server Component</h3>
+          <div class="viewport"><div class="url">localhost:3001/recipes</div><div class="screen" id="ssrScreen"></div></div>
+          <ol class="steps" id="ssrSteps"></ol>
+        </div>
+      </div>
+      <div class="note">A Server Component never runs in the browser: no <code>useState</code>, no <code>onClick</code>. Anything interactive goes into a component marked <code>"use client"</code>. Angular has no such split.</div>
+    </section>
+
+    <section id="routing" data-nav="Folder = URL">
+      <div class="eyebrow"></div>
+      <h2>Routing: configuration vs folders</h2>
+      <p>Angular maps URLs in a central <code>routes</code> array. In Next.js the folder structure below <code>app/</code> <em>is</em> the routing: a folder is a URL segment, <code>page.tsx</code> makes it a page, <code>[id]</code> is a parameter. Pick a URL.</p>
+      <div class="seg" role="group" aria-label="URL" id="urlSeg">
+        <button type="button" aria-pressed="true" data-v="0">/</button>
+        <button type="button" aria-pressed="false" data-v="1">/products</button>
+        <button type="button" aria-pressed="false" data-v="2">/products/42</button>
+        <button type="button" aria-pressed="false" data-v="3">/products/42/edit</button>
+      </div>
+      <div class="codepair">
+        <div class="card"><h3><span class="tag-ng">Angular</span> app.routes.ts</h3><pre class="tree" id="ngRoutes"></pre></div>
+        <div class="card"><h3><span class="tag-react">Next.js</span> app/</h3><pre class="tree" id="nextTree"></pre></div>
+      </div>
+      <div class="card"><strong id="routeVerdict"></strong><p id="routeText" style="margin-top:6px"></p></div>
+    </section>
+
+    <section id="state" data-nav="Why useState?">
+      <div class="eyebrow"></div>
+      <h2>Why <code>useState</code>?</h2>
+      <p>React only redraws a component when its <strong>state</strong> changes through the setter. A plain variable changes in memory, but nobody tells React. Click both counters.</p>
+      <div class="grid2">
+        <div class="card counter">
+          <h3>Plain variable</h3>
+<pre><code>let count = 0;
+&lt;button onClick={() =&gt; count++}&gt;{count}&lt;/button&gt;</code></pre>
+          <div class="row"><button class="btn" id="plainBtn" type="button">+1</button><span class="big" id="plainUi">0</span></div>
+          <div class="dbg" id="plainDbg">variable count = 0 · renders: 1</div>
+        </div>
+        <div class="card counter">
+          <h3><code>useState</code></h3>
+<pre><code>const [count, setCount] = useState(0);
+&lt;button onClick={() =&gt; setCount(c =&gt; c + 1)}&gt;{count}&lt;/button&gt;</code></pre>
+          <div class="row"><button class="btn primary" id="stateBtn" type="button">+1</button><span class="big" id="stateUi">0</span></div>
+          <div class="dbg" id="stateDbg">state count = 0 · renders: 1</div>
+        </div>
+      </div>
+      <div class="note">Angular counterpart: a <strong>signal</strong>, changed with <code>count.update(c =&gt; c + 1)</code>. In both frameworks state changes go through the designated update function.</div>
+    </section>
+
+    <section id="quiz" data-nav="Check yourself">
+      <div class="eyebrow"></div>
+      <h2>Check yourself</h2>
+      <div class="quiz" id="quizBox"></div>
+      <div class="row"><span class="score" id="quizScore"></span><button class="btn" id="quizReset" type="button">Try again</button></div>
+    </section>
+  </main>
+</div>
+
+<script src="assets/lab.js"></script>
+<script>
+(() => {
+  const { $, $$, wait, esc, seg, mark } = Lab;
+  Lab.page({ unit: "01" });
+
+  /* ---------- philosophy ---------- */
+  const feats = ["Rendering components", "Routing", "Forms", "HTTP client", "Dependency injection", "Server rendering", "CLI generators", "TypeScript"];
+  const fw = {
+    ng: [["on", "templates + change detection"], ["on", "@angular/router"], ["on", "@angular/forms"], ["on", "HttpClient"], ["on", "hierarchical DI"], ["half", "Angular Universal, extra setup"], ["on", "ng generate ..."], ["on", "mandatory"]],
+    react: [["on", "components + Virtual DOM"], ["off", "extra library (react-router)"], ["off", "controlled inputs or a library"], ["off", "plain fetch"], ["off", "Context or plain functions"], ["off", "not included"], ["off", "none"], ["half", "optional"]],
+    next: [["on", "React"], ["on", "file-based: folders under app/"], ["off", "React Hook Form + Zod, or useState"], ["half", "plain fetch, used on the server"], ["off", "not needed: modules + Context"], ["on", "default: Server Components, SSR, SSG"], ["half", "create-next-app, no generators"], ["half", "optional, standard in practice"]],
+  };
+  const seenFw = new Set();
+  function showFw(k) {
+    seenFw.add(k);
+    $("#fwTiles").innerHTML = feats.map((f, i) => `<div class="tile ${fw[k][i][0]}"><b>${esc(f)}</b><small>${esc(fw[k][i][1])}</small></div>`).join("");
+    if (seenFw.size === 3) mark("philosophy");
+  }
+  seg($("#fwSeg"), showFw); showFw("ng");
+
+  /* ---------- syntax translator ---------- */
+  const syn = {
+    component: [`// greeting.component.ts
+@Component({
+  selector: 'app-greeting',
+  templateUrl: './greeting.component.html',
+})
+export class GreetingComponent {
+  name = 'Angular';
+}
+
+<!-- greeting.component.html -->
+<h2>Hello, {{ name }}!</h2>`, `// Greeting.tsx
+export default function Greeting() {
+  const name = 'React';
+
+  return <h2>Hello, {name}!</h2>;
+}`, "Angular: a class with a decorator, template in its own file. React: a function that returns JSX, markup and logic in one place."],
+    display: [`<p>Product: {{ product.name }}</p>
+<p>Price: {{ product.price | currency }}</p>`, `<p>Product: {product.name}</p>
+<p>Price: {product.price.toFixed(2)} €</p>`, "Double braces become single braces. There are no pipes: formatting is plain JavaScript."],
+    props: [`export class UserCardComponent {
+  @Input({ required: true }) userName!: string;
+  @Input() isOnline = false;
+}
+
+<app-user-card [userName]="'Anna'" [isOnline]="true">
+</app-user-card>`, `type UserCardProps = { userName: string; isOnline?: boolean };
+
+export default function UserCard({ userName, isOnline = false }: UserCardProps) {
+  return <p>{userName} {isOnline ? 'Yes' : 'No'}</p>;
+}
+
+<UserCard userName="Anna" isOnline={true} />`, "@Input() becomes a function parameter. Props arrive as one read-only object, typed with a type or interface."],
+    if: [`@if (isLoggedIn) {
+  <p>Welcome back!</p>
+} @else {
+  <p>Please log in.</p>
+}`, `{isLoggedIn ? (
+  <p>Welcome back!</p>
+) : (
+  <p>Please log in.</p>
+)}
+
+{hasError && <p>Something went wrong.</p>}`, "No directive: a ternary, && or an early return null inside JSX."],
+    list: [`<ul>
+  @for (product of products; track product.id) {
+    <li>{{ product.name }}</li>
+  }
+</ul>`, `<ul>
+  {products.map((product) => (
+    <li key={product.id}>{product.name}</li>
+  ))}
+</ul>`, "@for becomes array.map(). track becomes key. Forgetting key in React causes silent bugs with reordered or removed items."],
+    events: [`<button (click)="onSave()">Save</button>
+<input (input)="onSearch($event.target.value)" />`, `<button onClick={handleSave}>Save</button>
+<input onChange={(e) => handleSearch(e.target.value)} />`, "(click) becomes onClick, camelCase. You pass the function itself, not a string that calls it."],
+    link: [`<a routerLink="/products">Products</a>
+
+inject(Router).navigate(['/products', id]);`, `import Link from "next/link";
+<Link href="/products">Products</Link>
+
+useRouter().push('/products/' + id);`, "routerLink becomes <Link href>. Programmatic navigation with useRouter() in a Client Component."],
+  };
+  const seenSyn = new Set();
+  function showSyn(k) {
+    seenSyn.add(k);
+    const [ng, re, note] = syn[k];
+    for (const [id, txt] of [["#synNg", ng], ["#synReact", re]]) { const el = $(id); el.textContent = txt; el.classList.remove("swap"); void el.offsetWidth; el.classList.add("swap"); }
+    $("#synNote").textContent = note;
+    $("#synCount").textContent = `${seenSyn.size} / 7 concepts compared`;
+    if (seenSyn.size >= 5) mark("syntax");
+  }
+  seg($("#synSeg"), showSyn); showSyn("component");
+
+  /* ---------- rendering ---------- */
+  const blank = '<span style="color:var(--muted); font-size:0.85rem">(blank page)</span>';
+  const cards = '<div class="cards"><i></i><i></i><i></i></div>';
+  function resetRender() {
+    $("#csrScreen").innerHTML = blank; $("#ssrScreen").innerHTML = blank;
+    $("#csrSteps").innerHTML = ""; $("#ssrSteps").innerHTML = "";
+  }
+  resetRender();
+  $("#renderPlay").addEventListener("click", async (e) => {
+    const btn = e.currentTarget; btn.disabled = true; resetRender();
+    const add = (id, html) => { const li = document.createElement("li"); li.innerHTML = html; $(id).appendChild(li); };
+    add("#csrSteps", "GET /recipes → <code>&lt;app-root&gt;&lt;/app-root&gt;</code>, almost empty HTML");
+    add("#ssrSteps", "GET /recipes → server runs <code>await getRecipes()</code>");
+    await wait(1100);
+    add("#csrSteps", "download <code>main.js</code> (the whole app)");
+    add("#ssrSteps", "HTML <strong>with the recipes</strong> arrives");
+    $("#ssrScreen").innerHTML = cards;
+    await wait(1100);
+    add("#csrSteps", "JavaScript runs, requests the recipes from the API");
+    $("#csrScreen").innerHTML = '<div class="spinner" aria-label="Loading"></div>';
+    add("#ssrSteps", "small JavaScript only for <code>\"use client\"</code> parts");
+    await wait(1300);
+    add("#csrSteps", "data arrives, Angular renders the cards");
+    $("#csrScreen").innerHTML = cards;
+    await wait(400);
+    add("#csrSteps", "<strong>visible after step 4</strong>");
+    add("#ssrSteps", "<strong>visible after step 2</strong>");
+    btn.disabled = false; btn.textContent = "Load again"; mark("rendering");
+  });
+
+  /* ---------- routing ---------- */
+  const ngLines = ["export const routes: Routes = [", "  { path: '', component: HomeComponent },", "  { path: 'products', component: ProductsComponent },", "  { path: 'products/:id', component: ProductDetailComponent },", "];"];
+  const nextLines = ["app/", "├─ layout.tsx          shared layout", "├─ page.tsx            → /", "└─ products/", "   ├─ page.tsx         → /products", "   └─ [id]/", "      └─ page.tsx      → /products/:id"];
+  const routes = [
+    { ng: 1, next: [2], verdict: "/ → HomeComponent · app/page.tsx", text: "The empty path. In Next.js the page.tsx directly in app/ is the home page. layout.tsx wraps every page, like a shell component with <router-outlet>." },
+    { ng: 2, next: [3, 4], verdict: "/products → ProductsComponent · app/products/page.tsx", text: "Folder products = URL segment /products, page.tsx makes it a page." },
+    { ng: 3, next: [3, 5, 6], verdict: "/products/42 → ProductDetailComponent · app/products/[id]/page.tsx", text: "Angular: inject(ActivatedRoute).snapshot.paramMap.get('id') gives \"42\". Next.js: the page receives params, const { id } = await params gives \"42\". In both cases a string, not a number." },
+    { ng: -1, next: [], verdict: "/products/42/edit → 404 in both", text: "No route entry and no folder edit/ with a page.tsx. Next.js shows its 404 page; to add the page, create app/products/[id]/edit/page.tsx." },
+  ];
+  const seenRoutes = new Set();
+  function showRoute(i) {
+    seenRoutes.add(i);
+    const r = routes[i];
+    $("#ngRoutes").innerHTML = ngLines.map((l, k) => k === r.ng ? `<span class="hit">${esc(l)}</span>` : esc(l)).join("\n");
+    $("#nextTree").innerHTML = nextLines.map((l, k) => r.next.includes(k) ? `<span class="hit">${esc(l)}</span>` : esc(l)).join("\n") + (r.ng === -1 ? '\n<span class="miss">      └─ edit/ ?        missing</span>' : "");
+    $("#routeVerdict").textContent = r.verdict;
+    $("#routeText").textContent = r.text;
+    if (seenRoutes.size === 4) mark("routing");
+  }
+  seg($("#urlSeg"), (v) => showRoute(Number(v))); showRoute(0);
+
+  /* ---------- state ---------- */
+  let plain = 0, plainRenders = 1, st = 0, stRenders = 1;
+  const clicked = new Set();
+  $("#plainBtn").addEventListener("click", () => {
+    plain++; clicked.add("p");
+    $("#plainDbg").textContent = `variable count = ${plain} · renders: ${plainRenders} · the screen still shows 0`;
+    const d = $("#plainDbg"); d.classList.remove("rerender"); void d.offsetWidth; d.classList.add("rerender");
+    if (clicked.size === 2) mark("state");
+  });
+  $("#stateBtn").addEventListener("click", () => {
+    st++; stRenders++; clicked.add("s");
+    const ui = $("#stateUi"); ui.textContent = st; ui.classList.remove("rerender"); void ui.offsetWidth; ui.classList.add("rerender");
+    $("#stateDbg").textContent = `state count = ${st} · renders: ${stRenders}`;
+    if (clicked.size === 2) mark("state");
+  });
+
+  /* ---------- quiz ---------- */
+  Lab.quiz($("#quizBox"), $("#quizScore"), $("#quizReset"), [
+    ["What is the React counterpart of @Input()?", ["A decorator @Prop()", "A function parameter (props)", "A service with DI"], 1, "Props arrive as one object parameter of the component function."],
+    ["How do you render a list in React?", ["@for in the template", "*ngFor", "array.map() returning JSX, each item with a key"], 2, "Plain JavaScript; key plays the role of track."],
+    ["Which file makes /recipes/7 a page in Next.js?", ["app/recipes/[id]/page.tsx", "app/routes.ts", "app/recipes/7.tsx"], 0, "The folder [id] is the parameter, page.tsx turns the segment into a page."],
+    ["A Server Component needs a counter with useState. What do you do?", ["Nothing, Server Components support hooks", "Move the counter into a component marked \"use client\"", "Use a signal"], 1, "Server Components never run in the browser, so they have no state and no events."],
+    ["count++ on a plain variable in a React component ...", ["updates the screen", "changes the value but triggers no re-render", "throws an error"], 1, "Only the state setter tells React to render again."],
+    ["What arrives first in the browser with a Next.js Server Component?", ["An empty <div id=\"root\">", "Finished HTML including the data", "Only JSON"], 1, "The server renders the component, the data is already in the HTML."],
+  ], () => mark("quiz"));
+})();
+</script>
+</body>
+</html>

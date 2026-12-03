@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Recipe web app · MacroBite Lab</title>
+<link rel="stylesheet" href="assets/lab.css">
+<style>
+.nest { border: 1px dashed var(--muted); border-radius: 8px; padding: 10px; display: grid; gap: 8px; }
+.nest > .lbl { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+.nest .bar2 { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; background: var(--card); font-size: 0.85rem; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.nest .bar2 small { font-family: var(--font-mono); color: var(--muted); font-size: 0.72rem; }
+.nest .pagebox { border: 2px solid var(--accent); border-radius: 6px; padding: 12px; min-height: 120px; display: grid; gap: 6px; align-content: start; background: var(--paper); }
+.nest .pagebox.nf { border-color: var(--danger); }
+.nest .pagebox .file { all: unset; font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); }
+.nest .pagebox.nf .file { color: var(--danger); }
+.cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cards3 i { height: 40px; border-radius: 4px; background: var(--accent-soft); border: 1px solid var(--accent); }
+.badge-same { font-size: 0.7rem; font-family: var(--font-mono); color: var(--accent); }
+.badge-new { font-size: 0.7rem; font-family: var(--font-mono); color: var(--signal); }
+.patt { display: grid; grid-template-columns: 90px repeat(4, minmax(0, 1fr)); gap: 6px; align-items: center; }
+.patt .head { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; text-align: center; }
+.patt .lab2 { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.chipo { font-family: var(--font-mono); font-size: 0.8rem; padding: 6px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--paper); text-align: center; overflow-wrap: anywhere; }
+.chipo.same { border-color: var(--accent); color: var(--accent); }
+.chipo.diff { border-color: var(--danger); color: var(--danger); background: var(--danger-soft); }
+pre .run { background: rgba(55, 148, 255, 0.25); display: inline-block; width: 100%; }
+pre .stop { background: rgba(244, 135, 113, 0.25); display: inline-block; width: 100%; }
+.env { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 700px) { .env { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Chapters"></nav>
+  <main>
+    <header class="hero">
+      <div class="eyebrow">Unit 03 · macrobite-webapp</div>
+      <h1>Folder = URL, function = <em>component</em>.</h1>
+      <p class="lead">The MacroBite frontend with the Next.js App Router: three pages, a shared layout, data loaded on the server. First from a local JSON file, then from the running API, without touching a single page.</p>
+    </header>
+
+    <section id="translate" data-nav="Angular → Next.js">
+      <div class="eyebrow"></div>
+      <h2>Angular → Next.js</h2>
+      <p>Each card shows an Angular concept. Say the Next.js counterpart out loud, then click to check.</p>
+      <div class="flip" id="flip"></div>
+      <p class="mono" style="font-size:0.85rem; color:var(--muted)" id="flipCount"></p>
+    </section>
+
+    <section id="layout" data-nav="Layout and pages">
+      <div class="eyebrow"></div>
+      <h2>Layout and pages</h2>
+      <p><code>app/layout.tsx</code> renders header and footer around every page; the page of the current URL arrives as <code>children</code>, like <code>&lt;router-outlet&gt;</code>. Pick a URL.</p>
+      <div class="seg" role="group" aria-label="URL" id="urlSeg">
+        <button type="button" aria-pressed="true" data-v="home">/</button>
+        <button type="button" aria-pressed="false" data-v="list">/recipes</button>
+        <button type="button" aria-pressed="false" data-v="detail">/recipes/2</button>
+        <button type="button" aria-pressed="false" data-v="nf">/recipes/99</button>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="nest">
+            <span class="lbl">app/layout.tsx · &lt;html&gt;&lt;body&gt;</span>
+            <div class="bar2"><span>Home · Recipes</span><small>components/Header.tsx</small></div>
+            <div class="pagebox" id="pageBox"></div>
+            <div class="bar2"><span>© MacroBite</span><small>components/Footer.tsx</small></div>
+          </div>
+        </div>
+        <div class="card" style="display:grid; gap:10px; align-content:start">
+          <pre id="pageCode"></pre>
+          <p id="pageText" style="font-size:0.93rem"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="source" data-nav="JSON file → API">
+      <div class="eyebrow"></div>
+      <h2>From the JSON file to the API</h2>
+      <p>All data access lives in <code>app/lib/recipes.ts</code>. Pages only call <code>getRecipes()</code> and <code>getRecipe(id)</code>. Switch the source and load the list: only one file changes.</p>
+      <div class="row">
+        <div class="seg" role="group" aria-label="Source" id="srcSeg">
+          <button type="button" aria-pressed="true" data-v="json">Before: data/recipes.json</button>
+          <button type="button" aria-pressed="false" data-v="api">Now: macrobite-api</button>
+        </div>
+        <button class="btn primary" id="srcPlay" type="button">Load /recipes</button>
+      </div>
+      <div class="card">
+        <div class="lane h" id="srcLane">
+          <div class="wire"></div>
+          <div class="station" data-s="page"><b>recipes/page.tsx</b><small>await getRecipes()</small><br><span class="badge-same">unchanged</span></div>
+          <div class="station" data-s="lib"><b>lib/recipes.ts</b><small id="libSub">readFile(...)</small><br><span class="badge-new">the only change</span></div>
+          <div class="station" data-s="src"><b id="srcName">data/recipes.json</b><small id="srcSub">file in the web app</small></div>
+          <div class="packet" id="srcPacket"></div>
+        </div>
+      </div>
+      <pre id="libCode"></pre>
+    </section>
+
+    <section id="images" data-nav="Images from the API">
+      <div class="eyebrow"></div>
+      <h2>Images from the API</h2>
+      <p>The API stores only the path <code>/images/x.jpg</code>. <code>withImageUrl</code> turns it into a full URL, and <code>next/image</code> only loads URLs that match <code>remotePatterns</code> in <code>next.config.ts</code>. Test some URLs against the pattern.</p>
+<pre><code>images: {
+  remotePatterns: [{ protocol: "http", hostname: "localhost", port: "3000", pathname: "/images/**" }],
+}</code></pre>
+      <div class="seg" role="group" aria-label="Image URL" id="imgSeg">
+        <button type="button" aria-pressed="true" data-v="0">http://localhost:3000/images/pancakes.jpg</button>
+        <button type="button" aria-pressed="false" data-v="1">http://localhost:3000/uploads/x.jpg</button>
+        <button type="button" aria-pressed="false" data-v="2">https://localhost:3000/images/x.jpg</button>
+        <button type="button" aria-pressed="false" data-v="3">http://localhost:4000/images/x.jpg</button>
+        <button type="button" aria-pressed="false" data-v="4">http://cdn.example.com/images/x.jpg</button>
+      </div>
+      <div class="card" style="display:grid; gap:12px">
+        <div class="patt" id="pattGrid"></div>
+        <div class="verdict" id="imgVerdict"></div>
+        <p id="imgText" style="font-size:0.93rem"></p>
+      </div>
+    </section>
+
+    <section id="errors" data-nav="When fetch goes wrong">
+      <div class="eyebrow"></div>
+      <h2>When <code>fetch</code> goes wrong</h2>
+      <p><code>fetch</code> only throws on <strong>network</strong> errors. A <code>404</code> or <code>500</code> is a normal response, which is why the code checks <code>res.status</code> and <code>res.ok</code>. Pick what the API does when <code>/recipes/2</code> is opened.</p>
+      <div class="seg" role="group" aria-label="API answer" id="errSeg">
+        <button type="button" aria-pressed="true" data-v="ok">200 recipe</button>
+        <button type="button" aria-pressed="false" data-v="nf">404 not found</button>
+        <button type="button" aria-pressed="false" data-v="err">500 server error</button>
+        <button type="button" aria-pressed="false" data-v="down">API stopped</button>
+      </div>
+      <div class="grid2">
+        <pre id="errCode"></pre>
+        <div class="card" style="display:grid; gap:10px; align-content:start">
+          <strong id="errTitle"></strong>
+          <p id="errText" style="font-size:0.93rem"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="env" data-nav="API_URL in .env.local">
+      <div class="eyebrow"></div>
+      <h2><code>API_URL</code> in <code>.env.local</code></h2>
+      <p>The API address does not belong in the code. Next.js reads <code>.env.local</code> at start-up. The name decides who can see the value. Compare.</p>
+      <div class="seg" role="group" aria-label="Variable name" id="envSeg">
+        <button type="button" aria-pressed="true" data-v="server">API_URL=http://localhost:3000</button>
+        <button type="button" aria-pressed="false" data-v="public">NEXT_PUBLIC_API_URL=http://localhost:3000</button>
+      </div>
+      <div class="env" id="envBox"></div>
+      <div class="note">After changing <code>.env.local</code>, restart <code>npm run dev</code>: the file is only read at start-up. It is in <code>.gitignore</code> (<code>.env*</code>) and is not committed.</div>
+    </section>
+
+    <section id="quiz" data-nav="Check yourself">
+      <div class="eyebrow"></div>
+      <h2>Check yourself</h2>
+      <div class="quiz" id="quizBox"></div>
+      <div class="row"><span class="score" id="quizScore"></span><button class="btn" id="quizReset" type="button">Try again</button></div>
+    </section>
+  </main>
+</div>
+
+<script src="assets/lab.js"></script>
+<script>
+(() => {
+  const { $, $$, wait, esc, seg, mark } = Lab;
+  Lab.page({ unit: "03" });
+
+  /* ---------- flip cards ---------- */
+  const cards = [
+    ["@Component class + template", "function returning JSX", "Template and logic in one function."],
+    ["{{ value }}", "{value}", "Any JavaScript expression."],
+    ["@Input()", "props (function parameter)", "Data flows down through one object."],
+    ["@for / *ngFor", "array.map(...)", "Plain JavaScript returning JSX."],
+    ["@if / *ngIf", "cond && <X />, ternary", "Plain JavaScript again."],
+    ["routerLink", "<Link href>", "From next/link."],
+    ["<router-outlet>", "children in layout.tsx", "The layout wraps the current page."],
+    ["app.routes.ts", "folders below app/", "Folder = URL segment, page.tsx = the page."],
+    [":id + ActivatedRoute", "[id] folder + await params", "params.id is always a string."],
+    ["Service + HttpClient", "module with async functions", "No dependency injection needed."],
+    ["{{ x | async }}", "await in an async Server Component", "Components can be async, they run on the server."],
+    ["environment.ts", ".env.local + process.env", "Read at start-up."],
+  ];
+  const opened = new Set();
+  $("#flip").innerHTML = cards.map(([a], i) => `<button type="button" aria-pressed="false" data-i="${i}"><span class="front">${esc(a)}</span><span class="back" hidden></span><span class="note" hidden></span></button>`).join("");
+  $("#flip").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const i = Number(b.dataset.i), open = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", String(open));
+    const back = $(".back", b), note = $(".note", b);
+    back.hidden = note.hidden = !open; back.textContent = "→ " + cards[i][1]; note.textContent = cards[i][2];
+    opened.add(i); $("#flipCount").textContent = `${opened.size} / ${cards.length} cards turned`;
+    if (opened.size >= 10) mark("translate");
+  });
+  $("#flipCount").textContent = `0 / ${cards.length} cards turned`;
+
+  /* ---------- layout ---------- */
+  const pages = {
+    home: ["app/page.tsx", "<h2 style='font-size:1.1rem'>Welcome to MacroBite</h2><p style='font-size:0.85rem;color:var(--muted)'>button: View recipes</p>", `export default function Home() {\n  return ( ... <Link href="/recipes">View recipes</Link> ... );\n}`, "app/page.tsx is the page for /. Layout, header and footer stay mounted when you navigate."],
+    list: ["app/recipes/page.tsx", "<p style='font-size:0.9rem'>Recipes: 3</p><div class='cards3'><i></i><i></i><i></i></div>", `export default async function RecipesPage() {\n  const recipes = await getRecipes();\n  return <RecipeGrid recipes={recipes} />;\n}`, "An async Server Component: it awaits the data directly. No useEffect, no subscribe."],
+    detail: ["app/recipes/[id]/page.tsx", "<h2 style='font-size:1.1rem'>Pancakes</h2><p style='font-size:0.85rem;color:var(--muted)'>params = { id: \"2\" }</p>", `type Props = { params: Promise<{ id: string }> };\n\nexport default async function RecipeDetailPage({ params }: Props) {\n  const { id } = await params;          // "2", a string\n  const recipe = await getRecipe(id);\n  if (!recipe) notFound();\n  ...\n}`, "The folder name [id] becomes the key in params. params is a Promise and has to be awaited."],
+    nf: ["notFound() → 404", "<h2 style='font-size:1.1rem'>404</h2><p style='font-size:0.85rem;color:var(--muted)'>This page could not be found.</p>", `const recipe = await getRecipe("99");   // null\nif (!recipe) {\n  notFound();   // renders the 404 page, never returns\n}`, "getRecipe returns null for an unknown id: an expected result. notFound() turns it into a 404. Header and footer are still there."],
+  };
+  const seenPages = new Set();
+  function showPage(k) {
+    seenPages.add(k);
+    const [file, html, code, text] = pages[k];
+    const box = $("#pageBox"); box.className = "pagebox swap" + (k === "nf" ? " nf" : "");
+    box.innerHTML = `<span class="file">children = ${esc(file)}</span>${html}`;
+    $("#pageCode").textContent = code; $("#pageText").textContent = text;
+    if (seenPages.size === 4) mark("layout");
+  }
+  seg($("#urlSeg"), showPage); showPage("home");
+
+  /* ---------- source switch ---------- */
+  const libCode = {
+    json: `// app/lib/recipes.ts (before)
+const file = path.join(process.cwd(), "data", "recipes.json");
+
+export async function getRecipes(): Promise<Recipe[]> {
+  return JSON.parse(await readFile(file, "utf-8")) as Recipe[];
+}`,
+    api: `// app/lib/recipes.ts (now)
+const API_URL = process.env.API_URL ?? "http://localhost:3000";
+
+export async function getRecipes(): Promise<Recipe[]> {
+  const res = await fetch(\`\${API_URL}/recipes\`, { cache: "no-store" });
+  if (!res.ok) throw new Error(\`Failed to load recipes (HTTP \${res.status})\`);
+  const recipes = (await res.json()) as Recipe[];
+  return recipes.map(withImageUrl);
+}`,
+  };
+  let src = "json"; const played = new Set();
+  function showSrc() {
+    $("#libCode").textContent = libCode[src];
+    $("#libSub").textContent = src === "json" ? "readFile(data/recipes.json)" : "fetch(API_URL + \"/recipes\")";
+    $("#srcName").textContent = src === "json" ? "data/recipes.json" : "macrobite-api";
+    $("#srcSub").textContent = src === "json" ? "copy of the data in the web app" : "localhost:3000 · single source of truth";
+  }
+  seg($("#srcSeg"), (v) => { src = v; showSrc(); });
+  showSrc();
+  $("#srcPlay").addEventListener("click", async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    const lane = $("#srcLane"), p = $("#srcPacket"), s = (k) => $(`#srcLane .station[data-s="${k}"]`);
+    const order = ["page", "lib", "src", "lib", "page"];
+    $$("#srcLane .station").forEach((x) => x.classList.remove("active")); s("page").classList.add("active");
+    for (let i = 1; i < order.length; i++) {
+      await Lab.travel(p, lane, s(order[i - 1]), s(order[i]), 650);
+      $$("#srcLane .station").forEach((x) => x.classList.remove("active")); s(order[i]).classList.add("active");
+      await wait(350);
+    }
+    await wait(400); p.style.opacity = 0; b.disabled = false;
+    played.add(src); if (played.size === 2) mark("source");
+  });
+
+  /* ---------- images ---------- */
+  const pattern = ["http", "localhost", "3000", "/images/**"];
+  const urls = [
+    [["http", "localhost", "3000", "/images/pancakes.jpg"], "Matches every part. withImageUrl built exactly this URL from imagePath \"/images/pancakes.jpg\"."],
+    [["http", "localhost", "3000", "/uploads/x.jpg"], "The path is outside /images/**. Next.js refuses to optimise it: Invalid src prop ... is not configured under images."],
+    [["https", "localhost", "3000", "/images/x.jpg"], "Protocol differs. When the API moves to a public HTTPS host, the pattern has to change with it."],
+    [["http", "localhost", "4000", "/images/x.jpg"], "Port differs. The pattern names port 3000 explicitly."],
+    [["http", "cdn.example.com", "3000", "/images/x.jpg"], "Foreign host. remotePatterns is a whitelist, so your app cannot be misused as an image proxy."],
+  ];
+  const tried = new Set();
+  function showImg(i) {
+    tried.add(i);
+    const [u, text] = urls[i];
+    const match = (k) => k === 3 ? u[3].startsWith("/images/") : u[k] === pattern[k];
+    let h = '<div></div><div class="head">protocol</div><div class="head">host</div><div class="head">port</div><div class="head">path</div>';
+    h += '<div class="lab2">Pattern</div>' + pattern.map((v) => `<div class="chipo">${esc(v)}</div>`).join("");
+    h += '<div class="lab2">URL</div>' + u.map((v, k) => `<div class="chipo ${match(k) ? "same" : "diff"}">${esc(v)}</div>`).join("");
+    $("#pattGrid").innerHTML = h;
+    const ok = u.every((_, k) => match(k));
+    const v = $("#imgVerdict"); v.className = "verdict " + (ok ? "ok" : "bad"); v.textContent = ok ? "Allowed: next/image loads it" : "Blocked by next/image";
+    $("#imgText").textContent = text;
+    if (tried.size >= 3) mark("images");
+  }
+  seg($("#imgSeg"), (v) => showImg(Number(v))); showImg(0);
+
+  /* ---------- fetch errors ---------- */
+  const errLines = [
+    "export async function getRecipe(id: string) {",
+    "  const res = await fetch(`${API_URL}/recipes/${id}`, { cache: \"no-store\" });",
+    "  if (res.status === 404) {",
+    "    return null;",
+    "  }",
+    "  if (!res.ok) {",
+    "    throw new Error(`Failed to load recipe ${id} (HTTP ${res.status})`);",
+    "  }",
+    "  return withImageUrl((await res.json()) as Recipe);",
+    "}",
+  ];
+  const errCases = {
+    ok: { run: [1, 2, 5, 8], stop: -1, title: "Detail page with the recipe", text: "res.ok is true for 200–299. The recipe is returned with the full image URL." },
+    nf: { run: [1, 2, 3], stop: -1, title: "null → notFound() → 404 page", text: "A 404 is a normal response: fetch does not throw. The function returns null and the page calls notFound()." },
+    err: { run: [1, 2, 5, 6], stop: 6, title: "Error thrown → Next.js error page", text: "500 is not ok. The thrown Error reaches the Server Component and Next.js shows its error page (or your error.tsx)." },
+    down: { run: [1], stop: 1, title: "fetch throws TypeError: fetch failed", text: "Only now fetch itself throws: nobody listens on port 3000. Without a try/catch the error page is shown as well." },
+  };
+  const seenErr = new Set();
+  function showErr(k) {
+    seenErr.add(k);
+    const c = errCases[k];
+    $("#errCode").innerHTML = errLines.map((l, i) => i === c.stop ? `<span class="stop">${esc(l)}</span>` : c.run.includes(i) ? `<span class="run">${esc(l)}</span>` : esc(l)).join("\n");
+    $("#errTitle").textContent = c.title; $("#errText").textContent = c.text;
+    if (seenErr.size === 4) mark("errors");
+  }
+  seg($("#errSeg"), showErr); showErr("ok");
+
+  /* ---------- env ---------- */
+  const envs = {
+    server: [["Server Component / lib/recipes.ts", "✓ process.env.API_URL", "ok"], ["Browser bundle", "✕ not included", "ok"], ["Who can read the address?", "only the Next.js server", "ok"]],
+    public: [["Server Component / lib/recipes.ts", "✓ process.env.NEXT_PUBLIC_API_URL", "ok"], ["Browser bundle", "✓ value is copied into the JavaScript", "bad"], ["Who can read the address?", "every visitor, in DevTools", "bad"]],
+  };
+  const seenEnv = new Set();
+  function showEnv(k) {
+    seenEnv.add(k);
+    $("#envBox").innerHTML = envs[k].map(([t, v, c]) => `<div class="card swap" style="display:grid; gap:6px"><small style="color:var(--muted)">${esc(t)}</small><b class="${c}">${esc(v)}</b></div>`).join("");
+    if (seenEnv.size === 2) mark("env");
+  }
+  seg($("#envSeg"), showEnv); showEnv("server");
+
+  /* ---------- quiz ---------- */
+  Lab.quiz($("#quizBox"), $("#quizScore"), $("#quizReset"), [
+    ["Which file renders the header around every page?", ["app/page.tsx", "app/layout.tsx", "app/components/Header.tsx alone"], 1, "layout.tsx includes Header and Footer and renders the page as children."],
+    ["What does const { id } = await params give for /recipes/2?", ["The number 2", "The string \"2\"", "The recipe"], 1, "Route parameters are always strings."],
+    ["The source switches from the JSON file to the API. Which files change?", ["All pages", "Only app/lib/recipes.ts (plus config)", "RecipeGrid and the detail page"], 1, "Pages only use getRecipes() and getRecipe(); their signature stays the same."],
+    ["The API answers 500. What does fetch do?", ["It throws", "It returns a response with res.ok === false", "It returns null"], 1, "fetch throws only on network errors."],
+    ["Why API_URL and not NEXT_PUBLIC_API_URL?", ["NEXT_PUBLIC_ does not work in Server Components", "The value is only needed on the server, so it stays out of the browser bundle", "Next.js forbids the prefix"], 1, "Only NEXT_PUBLIC_ variables are copied into the browser."],
+    ["next/image refuses http://localhost:3000/images/x.jpg. What is missing?", ["A remotePatterns entry for the API host", "cache: \"no-store\"", "notFound()"], 0, "next/image loads only whitelisted remote hosts."],
+  ], () => mark("quiz"));
+})();
+</script>
+</body>
+</html>

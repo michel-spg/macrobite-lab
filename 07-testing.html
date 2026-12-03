@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Testing · MacroBite Lab</title>
+<link rel="stylesheet" href="assets/lab.css">
+<style>
+.pyramid { display: grid; gap: 8px; justify-items: center; align-content: center; padding: 18px 0; }
+.pyramid button { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 6px; padding: 12px; font-weight: 600; transition: border-color .2s, background .2s; }
+.pyramid button:hover { border-color: var(--accent); }
+.pyramid button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pyramid .l3 { width: 40%; } .pyramid .l2 { width: 65%; } .pyramid .l1 { width: 90%; }
+.facts { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 12px; font-size: 0.93rem; }
+.facts dt { color: var(--muted); font-weight: 600; }
+.facts dd { margin: 0; }
+.timebar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.timebar i { display: block; height: 100%; background: var(--accent); width: 0; }
+.chain { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 760px) { .chain { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.chain div { border: 1px solid var(--line); border-radius: 6px; padding: 10px 8px; text-align: center; font-size: 0.82rem; font-weight: 600; background: var(--paper); transition: all .3s; min-width: 0; overflow-wrap: break-word; }
+.chain div small { display: block; font-weight: 400; font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); }
+.chain div.real { border-color: var(--accent); }
+.chain div.fake { border: 2px dashed var(--signal); background: rgba(226, 160, 0, 0.12); }
+.chain div.fake small { color: var(--signal); }
+.chain div.unused { opacity: .35; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
+.legend .lr::before { border: 1px solid var(--accent); }
+.legend .lf::before { border: 2px dashed var(--signal); background: rgba(226, 160, 0, 0.12); }
+.legend .lu::before { border: 1px solid var(--line); opacity: .5; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Chapters"></nav>
+  <main>
+    <header class="hero">
+      <div class="eyebrow">Unit 07 · macrobite-webapp</div>
+      <h1>Many small tests, <em>few big ones</em>.</h1>
+      <p class="lead">A test calls part of the app and compares the result with an expectation. Vitest runs fast unit, component and integration tests in Node.js, Playwright drives a real browser against the real app and API.</p>
+    </header>
+
+    <section id="levels" data-nav="Test levels">
+      <div class="eyebrow"></div>
+      <h2>Test levels</h2>
+      <p>The further out a test is, the closer it is to reality, the slower it runs, and the harder it is to find the cause of a red test. Click each level.</p>
+      <div class="grid2">
+        <div class="card pyramid" id="pyr">
+          <button type="button" class="l3" data-v="e2e" aria-pressed="false">End-to-end</button>
+          <button type="button" class="l2" data-v="int" aria-pressed="false">Integration</button>
+          <button type="button" class="l1" data-v="unit" aria-pressed="true">Unit and component</button>
+        </div>
+        <div class="card" style="display:grid; gap:12px; align-content:start">
+          <dl class="facts" id="levelFacts"></dl>
+          <div><small style="color:var(--muted)">Time for one test</small><div class="timebar"><i id="levelBar"></i></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="where" data-nav="Which level?">
+      <div class="eyebrow"></div>
+      <h2>Which level for which code?</h2>
+      <p>An error should be found on the <strong>lowest</strong> level on which it shows up. Sort the MacroBite code.</p>
+      <div class="sorter" id="sorter"></div>
+      <div class="row"><span id="sortScore" class="mono"></span><button class="btn" id="sortReset" type="button">Start over</button></div>
+      <div class="note">An <code>async</code> Server Component cannot be rendered with <code>render(&lt;RecipesPage /&gt;)</code>. Trick for integration tests: <code>render(await RecipesPage())</code>.</div>
+    </section>
+
+    <section id="standins" data-nav="Stand-ins">
+      <div class="eyebrow"></div>
+      <h2>Stand-ins: what is replaced?</h2>
+      <p>So that a test does not depend on a running API, parts are replaced. Rule of thumb: a unit test replaces the <strong>direct neighbours</strong>, an integration test only the <strong>outside world</strong>. Pick a tool.</p>
+      <div class="seg" role="group" aria-label="Tool" id="toolSeg">
+        <button type="button" aria-pressed="true" data-v="stub">vi.stubGlobal("fetch")</button>
+        <button type="button" aria-pressed="false" data-v="mock">vi.mock("next/navigation")</button>
+        <button type="button" aria-pressed="false" data-v="fn">vi.fn()</button>
+        <button type="button" aria-pressed="false" data-v="msw">MSW</button>
+      </div>
+      <div class="card" style="display:grid; gap:12px">
+        <div class="chain" id="chain"></div>
+        <div class="legend"><span class="lr">real</span><span class="lf">stand-in</span><span class="lu">not reached</span></div>
+      </div>
+      <div class="grid2">
+        <pre id="toolCode"></pre>
+        <p id="toolText" style="font-size:0.93rem"></p>
+      </div>
+    </section>
+
+    <section id="aaa" data-nav="Arrange, Act, Assert">
+      <div class="eyebrow"></div>
+      <h2>Arrange, Act, Assert</h2>
+      <p>Every test has three parts: prepare, do one thing, check. Sort the lines.</p>
+      <div class="sorter" id="aaaSorter"></div>
+      <div class="row"><span id="aaaScore" class="mono"></span><button class="btn" id="aaaReset" type="button">Start over</button></div>
+    </section>
+
+    <section id="mutate" data-nav="Make tests fail">
+      <div class="eyebrow"></div>
+      <h2>Make tests fail</h2>
+      <p>A test that never turns red proves nothing. Build an error into the app and run the tests. Which level reports it?</p>
+      <div class="seg" role="group" aria-label="Change" id="mutSeg">
+        <button type="button" aria-pressed="true" data-v="0">getRecipe: if (false) instead of 404 check</button>
+        <button type="button" aria-pressed="false" data-v="1">createRecipe: image.size &gt;= 0</button>
+        <button type="button" aria-pressed="false" data-v="2">AddRecipeForm: rows.length &gt; 0</button>
+        <button type="button" aria-pressed="false" data-v="3">createRecipe: field "zutaten"</button>
+        <button type="button" aria-pressed="false" data-v="4">Header: menu item removed</button>
+      </div>
+      <div class="row"><button class="btn primary" id="mutRun" type="button">npm run test:run &amp;&amp; npm run test:e2e</button></div>
+      <div class="terminal" id="mutTerm" style="min-height:180px"><div class="dim">$</div></div>
+      <p id="mutText" style="font-size:0.93rem"></p>
+    </section>
+
+    <section id="quiz" data-nav="Check yourself">
+      <div class="eyebrow"></div>
+      <h2>Check yourself</h2>
+      <div class="quiz" id="quizBox"></div>
+      <div class="row"><span class="score" id="quizScore"></span><button class="btn" id="quizReset" type="button">Try again</button></div>
+    </section>
+  </main>
+</div>
+
+<script src="assets/lab.js"></script>
+<script>
+(() => {
+  const { $, $$, wait, esc, seg, mark } = Lab;
+  Lab.page({ unit: "07" });
+
+  /* ---------- levels ---------- */
+  const levels = {
+    unit: [["Question", "Does this one function or component behave correctly?"], ["Runs in", "Node.js with jsdom, everything else replaced"], ["Speed", "milliseconds, very many possible"], ["Tool", "Vitest + Testing Library"], ["Example", "returns null on 404"]],
+    int: [["Question", "Do several parts work together correctly?"], ["Runs in", "Node.js with jsdom, only the network replaced (MSW)"], ["Speed", "tenths of a second"], ["Tool", "Vitest + MSW"], ["Example", "form + Server Action + network"]],
+    e2e: [["Question", "Does the app work for a user, from the click to the database?"], ["Runs in", "real browser, real web app, real API"], ["Speed", "seconds, few tests"], ["Tool", "Playwright"], ["Example", "create a recipe, get redirected to its page"]],
+  };
+  const widths = { unit: 4, int: 22, e2e: 100 };
+  const seenLv = new Set();
+  function showLevel(k) {
+    seenLv.add(k);
+    $$("#pyr button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === k)));
+    $("#levelFacts").innerHTML = levels[k].map(([t, d]) => `<dt>${t}</dt><dd>${esc(d)}</dd>`).join("");
+    const bar = $("#levelBar"); bar.style.width = "0"; bar.animate([{ width: "0%" }, { width: widths[k] + "%" }], { duration: Lab.reduce ? 1 : 700, fill: "forwards", easing: "ease-out" });
+    if (seenLv.size === 3) mark("levels");
+  }
+  $("#pyr").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) showLevel(b.dataset.v); });
+  showLevel("unit");
+
+  /* ---------- which level ---------- */
+  Lab.sorter($("#sorter"), $("#sortScore"), $("#sortReset"), [
+    ["getRecipes / getRecipe in app/lib/recipes.ts", "unit", "Only fetch is replaced."],
+    ["createRecipe Server Action: what is sent to the API", "unit", "revalidatePath and redirect are replaced; they only work on the Next.js server."],
+    ["RecipeGrid, Header", "comp", "Normal components without async: render them directly."],
+    ["AddRecipeForm: rows, pending, error message", "comp", "The Server Action is replaced."],
+    ["app/recipes/page.tsx with API data and API errors", "int", "async Server Component, only the API replaced."],
+    ["Form + Server Action + network together", "int", "Only the API is replaced with MSW."],
+    ["Redirect after saving", "e2e", "Needs real routing and a real server."],
+    ["404 page, menu, images", "e2e", "Layout and navigation only exist in the real app."],
+  ], [["unit", "Unit"], ["comp", "Component"], ["int", "Integration"], ["e2e", "E2E"]], () => mark("where"));
+
+  /* ---------- stand-ins ---------- */
+  const parts = [["Test", "*.test.ts"], ["Code under test", ""], ["Neighbour modules", "next/navigation"], ["fetch", "global"], ["Network", "HTTP"], ["API", "localhost:3000"]];
+  const tools = {
+    stub: { under: "getRecipe()", states: ["real", "real", "unused", "fake", "unused", "unused"], code: `const fetchMock = vi.fn();
+vi.stubGlobal("fetch", fetchMock);
+
+fetchMock.mockResolvedValue(jsonResponse({ error: "Recipe not found" }, 404));
+expect(await getRecipe("99")).toBeNull();
+
+afterEach(() => vi.unstubAllGlobals());`, text: "The global fetch is replaced by a function whose result the test defines. Nothing leaves the process. Typical for unit tests of app/lib/recipes.ts." },
+    mock: { under: "createRecipe()", states: ["real", "real", "fake", "fake", "unused", "unused"], code: `const { revalidatePath, redirect } = vi.hoisted(() => ({
+  revalidatePath: vi.fn(),
+  redirect: vi.fn((url: string) => { throw new Error(\`NEXT_REDIRECT:\${url}\`); }),
+}));
+vi.mock("next/cache", () => ({ revalidatePath }));
+vi.mock("next/navigation", () => ({ redirect }));
+
+await expect(createRecipe(initial, formData())).rejects.toThrow("NEXT_REDIRECT:/recipes/4");
+expect(revalidatePath).toHaveBeenCalledWith("/recipes");`, text: "Replaces whole modules for the entire test file. vi.mock is hoisted to the top of the file, so the fakes are created with vi.hoisted. The fake redirect throws like the real one, so code after it can never run." },
+    fn: { under: "<AddRecipeForm />", states: ["real", "real", "fake", "unused", "unused", "unused"], code: `const { createRecipe } = vi.hoisted(() => ({ createRecipe: vi.fn() }));
+vi.mock("../../app/actions/recipes", () => ({ createRecipe }));
+
+createRecipe.mockResolvedValue({ error: "Invalid recipe data", details: ["title is required"] });
+render(<AddRecipeForm />);
+await user.click(screen.getByRole("button", { name: "Save recipe" }));
+expect(await screen.findByRole("alert")).toHaveTextContent("title is required");`, text: "A fake function that remembers its calls (toHaveBeenCalledWith) and returns what the test wants. Here it stands in for the Server Action in a component test." },
+    msw: { under: "page + action", states: ["real", "real", "real", "real", "fake", "unused"], code: `const server = setupServer(
+  http.get("http://localhost:3000/recipes", () => HttpResponse.json(recipes)),
+);
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+
+render(await RecipesPage());
+expect(screen.getAllByRole("link", { name: "Details" })).toHaveLength(3);`, text: "MSW does not replace fetch: the code calls the real fetch, and MSW intercepts the request in the network layer and answers. Only the outside world is replaced: integration test." },
+  };
+  const seenTool = new Set();
+  function showTool(k) {
+    seenTool.add(k);
+    const t = tools[k];
+    $("#chain").innerHTML = parts.map(([n, s], i) => `<div class="${t.states[i]} swap">${esc(n)}<small>${esc(i === 1 ? t.under : t.states[i] === "fake" ? "stand-in" : s)}</small></div>`).join("");
+    $("#toolCode").textContent = t.code; $("#toolText").textContent = t.text;
+    if (seenTool.size === 4) mark("standins");
+  }
+  seg($("#toolSeg"), showTool); showTool("stub");
+
+  /* ---------- AAA ---------- */
+  Lab.sorter($("#aaaSorter"), $("#aaaScore"), $("#aaaReset"), [
+    ['fetchMock.mockResolvedValue(jsonResponse(recipes))', "arrange", "Prepares what fetch will return."],
+    ['const result = await getRecipes()', "act", "The one thing the test does."],
+    ['expect(result[0].imagePath).toBe("http://localhost:3000/images/a.jpg")', "assert", "Checks the expectation."],
+    ['render(<AddRecipeForm />)', "arrange", "Puts the component on the (jsdom) screen."],
+    ['await user.click(screen.getByRole("button", { name: "+ Ingredient" }))', "act", "The user action under test."],
+    ['expect(screen.getAllByPlaceholderText("Ingredient")).toHaveLength(2)', "assert", "One row more than before."],
+  ], [["arrange", "Arrange"], ["act", "Act"], ["assert", "Assert"]], () => mark("aaa"));
+
+  /* ---------- mutations ---------- */
+  const muts = [
+    { red: [["unit", "recipes-lib.test.ts › returns null on 404"], ["int", "pages.test.tsx › calls notFound on 404"]], text: "Unit and integration both turn red. The unit test points straight at getRecipe." },
+    { red: [["unit", "create-recipe-action.test.ts › omits an empty image"]], text: "Only the unit test notices: the empty file field is now sent. No other level checks this detail." },
+    { red: [["comp", "AddRecipeForm.test.tsx › starts with one row and no remove button"], ["e2e", "add-recipe.spec.ts › adds and removes ingredient rows"]], text: "Component test and E2E test. The component test is faster and names the component." },
+    { red: [["int", "add-recipe-flow.test.tsx › sends multipart/form-data with the expected fields"]], text: "The integration test checks what really arrives at the (MSW) API." },
+    { red: [["comp", "Header.test.tsx › Header shows every menu item with its target"], ["e2e", "navigation.spec.ts › menu leads to every page"]], text: "Component and E2E. A red E2E test alone would only say that something somewhere no longer fits." },
+  ];
+  let mutKey = 0; const ranMut = new Set();
+  seg($("#mutSeg"), (v) => { mutKey = Number(v); $("#mutTerm").innerHTML = '<div class="dim">$</div>'; $("#mutText").textContent = ""; });
+  $("#mutRun").addEventListener("click", async (e) => {
+    const b = e.currentTarget; b.disabled = true; ranMut.add(mutKey);
+    const m = muts[mutKey];
+    const lines = [["in", "$ npm run test:run"], ["dim", " RUN  vitest run"]];
+    const vitestRed = m.red.filter(([l]) => l !== "e2e");
+    for (const [, n] of vitestRed) lines.push(["err", ` ✕ ${n}`]);
+    lines.push([vitestRed.length ? "err" : "ok", ` Tests  ${vitestRed.length ? vitestRed.length + " failed | " : ""}${43 - vitestRed.length} passed (43)`]);
+    lines.push(["in", "$ npm run test:e2e"], ["dim", " Running 10 tests using 1 worker"]);
+    const e2eRed = m.red.filter(([l]) => l === "e2e");
+    for (const [, n] of e2eRed) lines.push(["err", ` ✘ ${n}`]);
+    lines.push([e2eRed.length ? "err" : "ok", ` ${e2eRed.length ? e2eRed.length + " failed, " : ""}${10 - e2eRed.length} passed`]);
+    await Lab.typeLines($("#mutTerm"), lines, 280);
+    $("#mutText").textContent = m.text + " Undo the change afterwards!";
+    b.disabled = false; if (ranMut.size >= 3) mark("mutate");
+  });
+
+  /* ---------- quiz ---------- */
+  Lab.quiz($("#quizBox"), $("#quizScore"), $("#quizReset"), [
+    ["Which test checks the redirect to /recipes/4 after saving?", ["Unit test of createRecipe", "Component test", "E2E test"], 2, "Real routing only exists in the real app."],
+    ["What does MSW replace?", ["fetch itself", "The API: requests are intercepted in the network layer", "The component"], 1, "The code under test keeps its real fetch."],
+    ["Why is jsdom not enough for a 404 page test?", ["jsdom has no DOM", "jsdom has no layout, routing or navigation", "jsdom is too slow"], 1, "That belongs in an E2E test."],
+    ["How do you render an async Server Component in Vitest?", ["render(<RecipesPage />)", "render(await RecipesPage())", "It is not possible"], 1, "Call it like a function, await the element, render it."],
+    ["A unit test of createRecipe replaces ...", ["only the API", "redirect, revalidatePath and fetch", "nothing"], 1, "Unit tests replace the direct neighbours."],
+    ["Why build an error into the app on purpose?", ["To make the build fail", "A test that never turns red proves nothing", "To speed up the tests"], 1, "Then undo the change."],
+  ], () => mark("quiz"));
+})();
+</script>
+</body>
+</html>

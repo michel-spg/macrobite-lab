@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MacroBite Lab</title>
+<link rel="stylesheet" href="assets/lab.css">
+<style>
+.hub .hero h1 { max-width: 16ch; }
+.flowline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); text-align: center; margin-top: -4px; }
+@media (max-width: 640px) { .flowline { display: none; } }
+.total { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.total .meter { flex: 1 1 200px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.total .meter i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .6s; }
+</style>
+</head>
+<body>
+<div class="hub">
+  <header class="hero">
+    <div class="eyebrow">WMC · 4EHIF</div>
+    <h1>One project, <em>many steps</em>.</h1>
+    <p class="lead">MacroBite is a recipe manager built over the whole course: an Express API with SQLite, and a Next.js web app on top. Each unit is a set of small experiments with animations, then a quiz. Hover a unit to see which part of the system it is about.</p>
+  </header>
+
+  <section style="gap:10px">
+    <div class="archmap" id="archmap">
+      <div class="box" data-p="browser"><b>Browser</b><small>user · HTML · JavaScript</small></div>
+      <div class="box" data-p="web"><b>macrobite-webapp</b><small>Next.js · localhost:3001</small></div>
+      <div class="box" data-p="api"><b>macrobite-api</b><small>Express · localhost:3000</small></div>
+      <div class="box" data-p="db"><b>SQLite</b><small>Prisma · dev.db</small></div>
+    </div>
+    <div class="flowline"><span>clicks, forms</span><span>pages, Server Actions</span><span>REST: GET, POST, DELETE</span><span>tables Recipe, Ingredient</span></div>
+  </section>
+
+  <section style="gap:16px">
+    <div class="total"><strong id="totalText">0 of 0 experiments done</strong><div class="meter"><i id="totalBar"></i></div><button class="btn" id="resetBtn" type="button">Reset progress</button></div>
+    <div class="units" id="units"></div>
+  </section>
+
+  <div class="note">Progress is stored in this browser only. Each unit page has a chapter list on the left (toggle it with the icon in the top bar) and links to the previous and next unit.</div>
+</div>
+
+<script src="assets/lab.js"></script>
+<script>
+(() => {
+  const { $, $$, esc, UNITS } = Lab;
+  Lab.page();
+  const totals = { "01": 6, "02": 6, "03": 7, "04": 7, "05": 6, "06": 8, "07": 6 };
+
+  function render() {
+    const prog = Lab.loadAll();
+    let done = 0, all = 0;
+    $("#units").innerHTML = UNITS.map((u) => {
+      const p = prog[u.id], t = p?.total ?? totals[u.id], d = p ? p.done.length : 0;
+      done += d; all += t;
+      const state = d === 0 ? "not started" : d >= t ? "done ✓" : `${d} of ${t} experiments`;
+      return `<a class="unit" href="${u.file}" data-parts="${u.parts.join(" ")}">
+        <span class="num">Unit ${u.id}</span>
+        <h3>${esc(u.title)}</h3>
+        <p>${esc(u.text)}</p>
+        <span class="state">${state}</span>
+        <div class="meter"><i style="width:${(d / t) * 100}%"></i></div>
+      </a>`;
+    }).join("");
+    $("#totalText").textContent = `${done} of ${all} experiments done`;
+    $("#totalBar").style.width = (all ? (done / all) * 100 : 0) + "%";
+  }
+  render();
+
+  const map = $("#archmap");
+  function light(parts) {
+    map.classList.toggle("dim", !!parts);
+    $$(".box", map).forEach((b) => b.classList.toggle("lit", !!parts && parts.includes(b.dataset.p)));
+  }
+  $("#units").addEventListener("pointerover", (e) => { const a = e.target.closest(".unit"); light(a ? a.dataset.parts.split(" ") : null); });
+  $("#units").addEventListener("pointerleave", () => light(null));
+  $("#units").addEventListener("focusin", (e) => { const a = e.target.closest(".unit"); if (a) light(a.dataset.parts.split(" ")); });
+  $("#units").addEventListener("focusout", () => light(null));
+
+  // two-step reset instead of a confirm() dialog
+  const rb = $("#resetBtn"); let armed = false, timer;
+  rb.addEventListener("click", () => {
+    if (!armed) { armed = true; rb.textContent = "Click again to reset"; rb.classList.add("primary"); timer = setTimeout(() => { armed = false; rb.textContent = "Reset progress"; rb.classList.remove("primary"); }, 3000); return; }
+    clearTimeout(timer); armed = false; rb.textContent = "Reset progress"; rb.classList.remove("primary");
+    try { localStorage.removeItem("macrobite-lab:progress"); } catch {}
+    render();
+  });
+})();
+</script>
+</body>
+</html>

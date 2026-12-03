@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · SQLite and Prisma · MacroBite Lab</title>
+<link rel="stylesheet" href="assets/lab.css">
+<style>
+.split { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 18px; }
+@media (max-width: 900px) { .split { grid-template-columns: minmax(0, 1fr); } }
+.tbl-wrap { overflow-x: auto; }
+.tbl-title { font-family: var(--font-mono); font-size: 0.85rem; font-weight: 600; margin: 4px 0 6px; }
+table.mini tr.hl td { background: var(--accent-soft); }
+table.mini tr.row-in { animation: fadein .35s ease-out; }
+.flip button .front { color: var(--danger); }
+.sql { color: #ce9178; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Chapters"></nav>
+  <main>
+    <header class="hero">
+      <div class="eyebrow">Unit 04 · macrobite-api</div>
+      <h1>Only the <em>service</em> changes.</h1>
+      <p class="lead">The API moves from a JSON file to an SQLite database. Prisma is the ORM: tables become typed objects, method calls become SQL. Routes and controllers stay as they are.</p>
+    </header>
+
+    <section id="tables" data-nav="JSON → tables">
+      <div class="eyebrow"></div>
+      <h2>From nested JSON to two tables</h2>
+      <p>In the JSON file the ingredients are nested inside the recipe. A relational database stores them in their own table, linked by the foreign key <code>recipeId</code>: one recipe has many ingredients (1:n).</p>
+      <div class="row"><button class="btn primary" id="splitBtn" type="button">Split into tables</button></div>
+      <div class="split">
+<pre id="jsonPre">{
+  "id": 2,
+  "title": "Pancakes",
+  "duration": 20,
+  "servings": 4,
+  "imagePath": "/images/pancakes.jpg",
+  "ingredients": [
+    { "name": "Flour", "amount": 200, "unit": "g" },
+    { "name": "Milk",  "amount": 300, "unit": "ml" },
+    { "name": "Eggs",  "amount": 2,   "unit": null },
+    { "name": "Sugar", "amount": 2,   "unit": "tbsp" }
+  ]
+}</pre>
+        <div class="card tbl-wrap" style="display:grid; gap:8px; align-content:start">
+          <div class="tbl-title">Recipe</div>
+          <table class="mini" id="tRecipe"><thead><tr><th>id</th><th>title</th><th>duration</th><th>servings</th><th>imagePath</th></tr></thead><tbody></tbody></table>
+          <div class="tbl-title" style="margin-top:10px">Ingredient</div>
+          <table class="mini" id="tIng"><thead><tr><th>id</th><th>name</th><th>amount</th><th>unit</th><th class="fk">recipeId</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+      <p id="splitText" style="font-size:0.93rem"></p>
+    </section>
+
+    <section id="schema" data-nav="Read the schema">
+      <div class="eyebrow"></div>
+      <h2>Read the schema</h2>
+      <p><code>prisma/schema.prisma</code> describes both tables. Click the underlined parts.</p>
+      <div class="split">
+<pre class="tokens" id="schemaPre"></pre>
+        <div class="card" style="display:grid; gap:8px; align-content:start">
+          <h3 id="tokTitle">Click a part of the schema</h3>
+          <p id="tokText" class="explain-box" style="font-size:0.93rem"></p>
+          <p class="mono" style="font-size:0.8rem; color:var(--muted)" id="tokCount"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="client" data-nav="Prisma Client → SQL">
+      <div class="eyebrow"></div>
+      <h2>Prisma Client → SQL</h2>
+      <p>The generated client is fully typed. Each call becomes an SQL statement. Pick a call.</p>
+      <div class="seg" role="group" aria-label="Call" id="callSeg">
+        <button type="button" aria-pressed="true" data-v="many">findMany()</button>
+        <button type="button" aria-pressed="false" data-v="manyInc">findMany({ include })</button>
+        <button type="button" aria-pressed="false" data-v="one">findUnique(id 2)</button>
+        <button type="button" aria-pressed="false" data-v="none">findUnique(id 99)</button>
+        <button type="button" aria-pressed="false" data-v="create">create(...)</button>
+      </div>
+      <div class="grid2">
+        <div style="display:grid; gap:10px; align-content:start"><pre id="callCode"></pre><pre id="callSql"></pre></div>
+        <div class="card" style="display:grid; gap:8px; align-content:start"><h3>Result</h3><pre id="callResult" style="background:var(--paper); color:var(--ink); border:1px solid var(--line)"></pre><p id="callText" style="font-size:0.93rem"></p></div>
+      </div>
+    </section>
+
+    <section id="cascade" data-nav="Cascading delete">
+      <div class="eyebrow"></div>
+      <h2>Cascading delete</h2>
+      <p>What happens to the ingredients when a recipe is deleted? It depends on <code>onDelete</code> in the relation. Try both.</p>
+      <div class="row">
+        <label class="row" style="gap:8px"><input type="checkbox" id="cascadeOn" checked> <code>onDelete: Cascade</code></label>
+        <button class="btn primary" id="delBtn" type="button">prisma.recipe.delete({ where: { id: 2 } })</button>
+        <button class="btn" id="delReset" type="button">Reset data</button>
+      </div>
+      <div class="grid2">
+        <div class="card tbl-wrap"><div class="tbl-title">Recipe</div><table class="mini" id="cRecipe"><thead><tr><th>id</th><th>title</th></tr></thead><tbody></tbody></table></div>
+        <div class="card tbl-wrap"><div class="tbl-title">Ingredient</div><table class="mini" id="cIng"><thead><tr><th>id</th><th>name</th><th class="fk">recipeId</th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <div class="terminal" id="delTerm" style="min-height:60px"><div class="dim">// waiting</div></div>
+    </section>
+
+    <section id="workflow" data-nav="Workflow">
+      <div class="eyebrow"></div>
+      <h2>Workflow: a freshly cloned project</h2>
+      <p>You clone the API from GitHub. <code>dev.db</code> and <code>src/generated/</code> are not in Git. Click the commands in the order you run them.</p>
+      <div class="card" id="orderBox"></div>
+      <div class="row"><span id="orderMsg" class="mono" style="font-size:0.85rem"></span><button class="btn" id="orderReset" type="button">Shuffle again</button></div>
+      <table class="mini">
+        <thead><tr><th>When</th><th>What to do</th></tr></thead>
+        <tbody>
+          <tr><td>Schema changed</td><td><code>npx prisma migrate dev --name &lt;description&gt;</code>, then <code>npx prisma generate</code></td></tr>
+          <tr><td>Reset data</td><td><code>npx prisma migrate reset</code></td></tr>
+          <tr><td>Look at the data</td><td><code>npx prisma studio --url "file://./dev.db"</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="pitfalls" data-nav="Symptom → cause">
+      <div class="eyebrow"></div>
+      <h2>Symptom → cause</h2>
+      <p>Think of the cause first, then click the card.</p>
+      <div class="flip" id="flip"></div>
+      <p class="mono" style="font-size:0.85rem; color:var(--muted)" id="flipCount"></p>
+    </section>
+
+    <section id="quiz" data-nav="Check yourself">
+      <div class="eyebrow"></div>
+      <h2>Check yourself</h2>
+      <div class="quiz" id="quizBox"></div>
+      <div class="row"><span class="score" id="quizScore"></span><button class="btn" id="quizReset" type="button">Try again</button></div>
+    </section>
+  </main>
+</div>
+
+<script src="assets/lab.js"></script>
+<script>
+(() => {
+  const { $, $$, wait, esc, seg, mark } = Lab;
+  Lab.page({ unit: "04" });
+
+  /* ---------- split ---------- */
+  const ings = [[4, "Flour", 200, "g"], [5, "Milk", 300, "ml"], [6, "Eggs", 2, "NULL"], [7, "Sugar", 2, "tbsp"]];
+  $("#splitBtn").addEventListener("click", async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    const rb = $("#tRecipe tbody"), ib = $("#tIng tbody"); rb.innerHTML = ""; ib.innerHTML = "";
+    $("#splitText").textContent = "1. The recipe fields become one row in Recipe.";
+    rb.innerHTML = '<tr class="row-in"><td>2</td><td>Pancakes</td><td>20</td><td>4</td><td>/images/pancakes.jpg</td></tr>';
+    await wait(900);
+    $("#splitText").textContent = "2. Every ingredient becomes its own row in Ingredient, with recipeId = 2 pointing back to the recipe.";
+    for (const [id, n, a, u] of ings) {
+      const tr = document.createElement("tr"); tr.className = "row-in";
+      tr.innerHTML = `<td>${id}</td><td>${n}</td><td>${a}</td><td>${u === "NULL" ? '<span style="color:var(--muted)">NULL</span>' : u}</td><td class="fk">2</td>`;
+      ib.appendChild(tr); await wait(450);
+    }
+    $("#splitText").textContent = "The ingredients array is gone from the table, but Prisma rebuilds it on request with include: { ingredients: true }. unit is NULL for eggs: the column is optional (String?).";
+    b.disabled = false; b.textContent = "Split again"; mark("tables");
+  });
+
+  /* ---------- schema tokens ---------- */
+  const toks = {
+    gen: ['output = "../src/generated/prisma"', "Where npx prisma generate writes the typed client. The import path in src/prisma.ts must match. The folder is generated, not committed."],
+    sqlite: ['provider = "sqlite"', "The database type. Switching to PostgreSQL changes this line, the URL and the adapter; service, controller and routes stay the same."],
+    id: ["@id @default(autoincrement())", "Primary key; the database assigns consecutive ids. That is why POST requests never send an id."],
+    opt: ["String?", "The question mark makes the column optional (NULL allowed). Used for imagePath and unit."],
+    list: ["Ingredient[]", "Back relation. It creates no column, but gives access to all ingredients of a recipe in queries."],
+    float: ["Float", "Amounts like 0.5 must be possible, so amount is not Int."],
+    fk: ["recipeId Int", "The foreign key column: it stores the id of the recipe this ingredient belongs to."],
+    rel: ["@relation(fields: [recipeId], references: [id], onDelete: Cascade)", "Tells Prisma which field is the foreign key and what it points to. onDelete: Cascade deletes the ingredients together with the recipe."],
+  };
+  const T = (k, txt) => `<code class="tok" data-k="${k}" tabindex="0" role="button">${esc(txt)}</code>`;
+  $("#schemaPre").innerHTML = `generator client {
+  provider = "prisma-client"
+  ${T("gen", 'output   = "../src/generated/prisma"')}
+}
+
+datasource db {
+  ${T("sqlite", 'provider = "sqlite"')}
+}
+
+model Recipe {
+  id           Int          ${T("id", "@id @default(autoincrement())")}
+  title        String
+  duration     Int
+  imagePath    ${T("opt", "String?")}
+  instructions String
+  ingredients  ${T("list", "Ingredient[]")}
+}
+
+model Ingredient {
+  id       Int     @id @default(autoincrement())
+  name     String
+  amount   ${T("float", "Float")}
+  unit     String?
+  ${T("fk", "recipeId Int")}
+  recipe   Recipe  ${T("rel", "@relation(fields: [recipeId], references: [id], onDelete: Cascade)")}
+}`;
+  const seenTok = new Set();
+  function pickTok(el) {
+    const k = el.dataset.k; seenTok.add(k);
+    $$("#schemaPre .tok").forEach((t) => t.classList.toggle("sel", t === el));
+    $("#tokTitle").textContent = toks[k][0]; $("#tokText").textContent = toks[k][1];
+    $("#tokCount").textContent = `${seenTok.size} / ${Object.keys(toks).length} parts explored`;
+    if (seenTok.size >= 6) mark("schema");
+  }
+  $("#schemaPre").addEventListener("click", (e) => { const t = e.target.closest(".tok"); if (t) pickTok(t); });
+  $("#schemaPre").addEventListener("keydown", (e) => { const t = e.target.closest(".tok"); if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pickTok(t); } });
+
+  /* ---------- client → SQL ---------- */
+  const calls = {
+    many: ["prisma.recipe.findMany()", "SELECT * FROM Recipe;", '[\n  { "id": 1, "title": "Spaghetti Bolognese", ... },\n  { "id": 2, "title": "Pancakes", ... },\n  ...\n]', "No ingredients field: related data is only loaded when you ask for it. Classic pitfall: ingredients missing from the API response."],
+    manyInc: ["prisma.recipe.findMany({\n  include: { ingredients: true },\n})", "SELECT * FROM Recipe;\nSELECT * FROM Ingredient WHERE recipeId IN (1, 2, 3);", '[\n  { "id": 2, "title": "Pancakes",\n    "ingredients": [ { "name": "Flour", ... }, ... ] },\n  ...\n]', "include loads the related rows and nests them, so the response looks like the old JSON file."],
+    one: ["prisma.recipe.findUnique({\n  where: { id: 2 },\n  include: { ingredients: true },\n})", "SELECT * FROM Recipe WHERE id = ? LIMIT 1;   -- 2\nSELECT * FROM Ingredient WHERE recipeId = 2;", '{ "id": 2, "title": "Pancakes", "ingredients": [ ... ] }', "One recipe by primary key."],
+    none: ["prisma.recipe.findUnique({\n  where: { id: 99 },\n})", "SELECT * FROM Recipe WHERE id = ? LIMIT 1;   -- 99", "null", "No row: findUnique returns null, it does not throw. The controller turns null into 404."],
+    create: ["prisma.recipe.create({\n  data: {\n    title: \"Lentil Soup\", ...,\n    ingredients: { create: [{ name: \"Lentils\", amount: 250, unit: \"g\" }] },\n  },\n  include: { ingredients: true },\n})", "INSERT INTO Recipe (title, ...) VALUES (?, ...);\nINSERT INTO Ingredient (name, amount, unit, recipeId) VALUES (?, ?, ?, 4);", '{ "id": 4, "title": "Lentil Soup", "ingredients": [ { "id": 12, ... } ] }', "A nested create writes recipe and ingredients together. The database assigns both ids (unit 05 uses this for POST)."],
+  };
+  const seenCall = new Set();
+  function showCall(k) {
+    seenCall.add(k);
+    const [c, sql, res, txt] = calls[k];
+    $("#callCode").textContent = c;
+    $("#callSql").innerHTML = `<span class="sql">${esc(sql)}</span>`;
+    const r = $("#callResult"); r.textContent = res; r.classList.remove("swap"); void r.offsetWidth; r.classList.add("swap");
+    $("#callText").textContent = txt;
+    if (seenCall.size >= 4) mark("client");
+  }
+  seg($("#callSeg"), showCall); showCall("many");
+
+  /* ---------- cascade ---------- */
+  const recipes = [[1, "Spaghetti Bolognese"], [2, "Pancakes"], [3, "Caesar Salad"]];
+  const ingRows = [[1, "Spaghetti", 1], [2, "Minced meat", 1], [4, "Flour", 2], [5, "Milk", 2], [6, "Eggs", 2], [8, "Romaine lettuce", 3]];
+  const triedCascade = new Set();
+  function resetCascade() {
+    $("#cRecipe tbody").innerHTML = recipes.map(([id, t]) => `<tr data-r="${id}"><td>${id}</td><td>${t}</td></tr>`).join("");
+    $("#cIng tbody").innerHTML = ingRows.map(([id, n, r]) => `<tr data-r="${r}"><td>${id}</td><td>${n}</td><td class="fk">${r}</td></tr>`).join("") + '<tr><td colspan="3" style="color:var(--muted)">...</td></tr>';
+    $("#delTerm").innerHTML = '<div class="dim">// waiting</div>'; $("#delBtn").disabled = false;
+  }
+  resetCascade();
+  $("#delReset").addEventListener("click", resetCascade);
+  $("#delBtn").addEventListener("click", async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    const on = $("#cascadeOn").checked; triedCascade.add(on);
+    const term = $("#delTerm"); term.innerHTML = '<div class="in">DELETE FROM Recipe WHERE id = 2;</div>';
+    $$('#cRecipe tr[data-r="2"], #cIng tr[data-r="2"]').forEach((tr) => tr.classList.add("hl"));
+    await wait(900);
+    if (on) {
+      $$('#cIng tr[data-r="2"]').forEach((tr) => { tr.classList.remove("hl"); tr.classList.add("gone"); });
+      await wait(500);
+      $$('#cRecipe tr[data-r="2"]').forEach((tr) => { tr.classList.remove("hl"); tr.classList.add("gone"); });
+      term.insertAdjacentHTML("beforeend", '<div class="ok">✓ recipe 2 deleted, its 4 ingredients deleted automatically (Cascade)</div>');
+    } else {
+      $$("#cRecipe tr.hl, #cIng tr.hl").forEach((tr) => tr.classList.remove("hl"));
+      term.insertAdjacentHTML("beforeend", '<div class="err">PrismaClientKnownRequestError (P2003): Foreign key constraint violated</div><div class="dim">nothing was deleted: ingredients still point to recipe 2</div>');
+    }
+    if (triedCascade.size === 2) mark("cascade");
+  });
+
+  /* ---------- workflow ---------- */
+  Lab.orderGame($("#orderBox"), $("#orderMsg"), $("#orderReset"), [
+    "npm install",
+    "create .env with DATABASE_URL=\"file:./dev.db\"",
+    "npx prisma migrate deploy",
+    "npx prisma generate",
+    "npx prisma db seed",
+  ], () => mark("workflow"));
+
+  /* ---------- pitfalls ---------- */
+  const pits = [
+    ["Cannot find module './generated/prisma/client.js'", "npx prisma generate not run, or output in the schema does not match the import path."],
+    ["Environment variable not found: DATABASE_URL", ".env missing, or import \"dotenv/config\" missing."],
+    ["The table main.Recipe does not exist", "Migration not applied: npx prisma migrate dev."],
+    ["New field in the schema, but not in the types", "npx prisma generate missing after migrate dev."],
+    ["ingredients missing from the response", "include: { ingredients: true } missing in the query."],
+    ["API returns {} instead of the recipes", "await forgotten in the controller: a Promise was sent."],
+    ["prisma db seed does nothing", "The migrations.seed entry in prisma.config.ts is missing."],
+    ["Unique constraint failed during seed", "Seed runs a second time without a preceding deleteMany()."],
+  ];
+  const opened = new Set();
+  $("#flip").innerHTML = pits.map(([s], i) => `<button type="button" aria-pressed="false" data-i="${i}"><span class="front">${esc(s)}</span><span class="back" hidden></span></button>`).join("");
+  $("#flip").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const i = Number(b.dataset.i), open = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", String(open)); const back = $(".back", b); back.hidden = !open; back.textContent = pits[i][1];
+    opened.add(i); $("#flipCount").textContent = `${opened.size} / ${pits.length} causes revealed`;
+    if (opened.size === pits.length) mark("pitfalls");
+  });
+  $("#flipCount").textContent = `0 / ${pits.length} causes revealed`;
+
+  /* ---------- quiz ---------- */
+  Lab.quiz($("#quizBox"), $("#quizScore"), $("#quizReset"), [
+    ["Which layer changes when the API switches to Prisma?", ["Routes", "Controllers and routes", "The service (plus types and await in the controller)"], 2, "The service functions become async database calls; routes stay unchanged."],
+    ["What links an ingredient to its recipe?", ["The ingredients array column", "The foreign key recipeId", "The title"], 1, "Ingredient[] is only a back relation and creates no column."],
+    ["findUnique({ where: { id: 99 } }) finds nothing. Result?", ["It throws", "null", "An empty array"], 1, "The controller turns null into 404."],
+    ["You changed schema.prisma. What do you run?", ["npx prisma db seed", "npx prisma migrate dev --name ..., then npx prisma generate", "npm install"], 1, "migrate dev changes the database, generate updates the typed client."],
+    ["Why is dev.db not committed?", ["It is generated from migrations and seed on every machine", "SQLite files cannot be committed", "It contains passwords"], 0, "*.db is in .gitignore; migrate deploy + seed recreate it."],
+    ["A recipe is deleted. Without onDelete: Cascade ...", ["the ingredients are deleted too", "the delete fails because ingredients still reference it", "the ingredients get recipeId = null"], 1, "SQLite enforces the foreign key."],
+  ], () => mark("quiz"));
+})();
+</script>
+</body>
+</html>

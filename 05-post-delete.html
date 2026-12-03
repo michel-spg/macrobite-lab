@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · POST and DELETE · MacroBite Lab</title>
+<link rel="stylesheet" href="assets/lab.css">
+<style>
+.layers { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 18px; }
+@media (max-width: 900px) { .layers { grid-template-columns: minmax(0, 1fr); } }
+.lane.v { gap: 7px; }
+.lane.v .station { padding: 8px 40px 8px 12px; }
+.lane.v .station.err-mw { border-style: dashed; }
+.typ { font-family: var(--font-mono); font-size: 0.72rem; padding: 1px 6px; border-radius: 4px; margin-left: 6px; }
+.typ.num { background: var(--accent-soft); color: var(--accent); }
+.typ.str { background: rgba(226, 160, 0, 0.18); color: var(--signal); }
+.typ.file { background: var(--danger-soft); color: var(--danger); }
+.files { display: grid; gap: 6px; font-family: var(--font-mono); font-size: 0.82rem; }
+.files div { padding: 4px 8px; border-radius: 4px; transition: opacity .4s, background .4s; }
+.files .gone { opacity: .3; text-decoration: line-through; }
+.files .flash2 { background: var(--danger-soft); }
+.runlist { display: grid; gap: 4px; font-family: var(--font-mono); font-size: 0.8rem; }
+.runlist div { display: grid; grid-template-columns: 22px 34px minmax(0, 1fr) auto; gap: 8px; padding: 6px 8px; border-radius: 4px; background: var(--paper); border: 1px solid var(--line); align-items: start; animation: fadein .25s; }
+.runlist .p { color: var(--accent); } .runlist .f { color: var(--danger); }
+.runlist .why2 { grid-column: 3 / -1; color: var(--danger); font-size: 0.76rem; }
+.chip .row .btn { padding: 6px 10px; flex: 1 1 60px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" id="rail" aria-label="Chapters"></nav>
+  <main>
+    <header class="hero">
+      <div class="eyebrow">Unit 05 · macrobite-api</div>
+      <h1>Every request runs through the <em>chain</em>.</h1>
+      <p class="lead">The API learns to create and delete recipes. New are middleware for image uploads and errors, validation, the right status codes and an automated test collection in Postman.</p>
+    </header>
+
+    <section id="chain" data-nav="Middleware chain">
+      <div class="eyebrow"></div>
+      <h2>The middleware chain</h2>
+      <p>Each middleware either answers, calls <code>next()</code>, or reports an error with <code>next(err)</code>; then Express jumps straight to the error middleware. Send different POST requests.</p>
+      <div class="row">
+        <div class="seg" role="group" aria-label="Request" id="reqSeg">
+          <button type="button" aria-pressed="true" data-v="json">JSON, valid</button>
+          <button type="button" aria-pressed="false" data-v="multi">form-data + image</button>
+          <button type="button" aria-pressed="false" data-v="missing">JSON, fields missing</button>
+          <button type="button" aria-pressed="false" data-v="badjson">broken JSON</button>
+          <button type="button" aria-pressed="false" data-v="big">image 8 MB</button>
+          <button type="button" aria-pressed="false" data-v="pdf">PDF instead of image</button>
+        </div>
+        <button class="btn primary" id="reqSend" type="button">POST /recipes</button>
+      </div>
+      <div class="layers">
+        <div class="card">
+          <div class="lane v" id="lane">
+            <div class="station" data-s="client"><b>Client</b><small>Postman / curl / web app</small></div>
+            <div class="station" data-s="json"><b>express.json()</b><small>app.use · JSON bodies only</small></div>
+            <div class="station" data-s="static"><b>express.static</b><small>app.use("/images", ...)</small></div>
+            <div class="station" data-s="upload"><b>uploadImage (multer)</b><small>router.post("/", uploadImage, ...)</small></div>
+            <div class="station" data-s="ctrl"><b>create</b><small>controller</small></div>
+            <div class="station" data-s="valid"><b>parseRecipeInput</b><small>validation</small></div>
+            <div class="station" data-s="svc"><b>service.create → SQLite</b><small>prisma.recipe.create</small></div>
+            <div class="station err-mw" data-s="err"><b>errorHandler</b><small>app.use(errorHandler), last</small></div>
+            <div class="packet" id="lanePacket"></div>
+          </div>
+        </div>
+        <div style="display:grid; gap:14px; align-content:start">
+          <div class="card"><h3 id="mwTitle" style="margin-bottom:8px">Ready</h3><p id="mwText" style="font-size:0.93rem">Press POST /recipes.</p></div>
+          <div class="card"><h3 style="margin-bottom:8px">Response</h3><div id="respBox" class="mono" style="font-size:0.85rem; color:var(--muted); white-space:pre-wrap">–</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="body" data-nav="JSON or multipart?">
+      <div class="eyebrow"></div>
+      <h2>JSON or multipart?</h2>
+      <p>An image can only be sent as <code>multipart/form-data</code>. Then every field arrives as <strong>text</strong>. Compare what the controller finds in <code>req.body</code>.</p>
+      <div class="seg" role="group" aria-label="Body type" id="bodySeg">
+        <button type="button" aria-pressed="true" data-v="json">Content-Type: application/json</button>
+        <button type="button" aria-pressed="false" data-v="multi">Content-Type: multipart/form-data</button>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3 style="margin-bottom:8px">Sent</h3><pre id="bodySent"></pre></div>
+        <div class="card"><h3 style="margin-bottom:8px">In the controller <small class="mono" id="bodyReader" style="color:var(--muted); font-weight:400"></small></h3><div id="bodyGot" class="mono" style="font-size:0.85rem; display:grid; gap:6px"></div></div>
+      </div>
+      <p id="bodyText" style="font-size:0.93rem"></p>
+    </section>
+
+    <section id="codes" data-nav="Which status code?">
+      <div class="eyebrow"></div>
+      <h2>Which status code?</h2>
+      <p>Pick the status code the MacroBite API answers with.</p>
+      <div class="sorter" id="sorter"></div>
+      <div class="row"><span id="sortScore" class="mono"></span><button class="btn" id="sortReset" type="button">Start over</button></div>
+    </section>
+
+    <section id="delete" data-nav="DELETE step by step">
+      <div class="eyebrow"></div>
+      <h2>DELETE step by step</h2>
+      <p>Delete recipes and watch the database and the image folder. Uploaded images are deleted with their recipe, seed images never.</p>
+      <div class="row">
+        <div class="seg" role="group" aria-label="Request" id="delSeg">
+          <button type="button" aria-pressed="true" data-v="4">DELETE /recipes/4</button>
+          <button type="button" aria-pressed="false" data-v="1">DELETE /recipes/1</button>
+          <button type="button" aria-pressed="false" data-v="abc">DELETE /recipes/abc</button>
+          <button type="button" aria-pressed="false" data-v="1.5">DELETE /recipes/1.5</button>
+        </div>
+        <button class="btn primary" id="delSend" type="button">Send</button>
+        <button class="btn" id="delReset" type="button">Reset</button>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3 style="margin-bottom:8px">Recipe table</h3><table class="mini" id="delTable"><thead><tr><th>id</th><th>title</th><th>imagePath</th></tr></thead><tbody></tbody></table></div>
+        <div class="card"><h3 style="margin-bottom:8px">public/images/</h3><div class="files" id="delFiles"></div></div>
+      </div>
+      <div class="terminal" id="delTerm" style="min-height:70px"><div class="dim">// pick a request</div></div>
+    </section>
+
+    <section id="postman" data-nav="Postman collection">
+      <div class="eyebrow"></div>
+      <h2>Run the Postman collection</h2>
+      <p>The requests build on each other: request 2 stores <code>recipeId</code>, request 3 uses it. Run the collection, then build in a bug and run again: which tests turn red?</p>
+<pre><code>pm.test("Status 201 Created", () =&gt; pm.response.to.have.status(201));
+const recipe = pm.response.json();
+pm.collectionVariables.set("recipeId", recipe.id);</code></pre>
+      <div class="row">
+        <label class="row" style="gap:6px"><input type="radio" name="bug" value="none" checked> no bug</label>
+        <label class="row" style="gap:6px"><input type="radio" name="bug" value="json"> <code>express.json()</code> missing</label>
+        <label class="row" style="gap:6px"><input type="radio" name="bug" value="err"> <code>errorHandler</code> missing</label>
+        <label class="row" style="gap:6px"><input type="radio" name="bug" value="id"> <code>parseId</code> missing</label>
+        <button class="btn primary" id="runBtn" type="button">Run collection</button>
+      </div>
+      <div class="card"><div class="runlist" id="runList"></div><p class="mono" id="runSum" style="margin-top:10px; font-size:0.85rem"></p></div>
+    </section>
+
+    <section id="quiz" data-nav="Check yourself">
+      <div class="eyebrow"></div>
+      <h2>Check yourself</h2>
+      <div class="quiz" id="quizBox"></div>
+      <div class="row"><span class="score" id="quizScore"></span><button class="btn" id="quizReset" type="button">Try again</button></div>
+    </section>
+  </main>
+</div>
+
+<script src="assets/lab.js"></script>
+<script>
+(() => {
+  const { $, $$, wait, esc, seg, mark } = Lab;
+  Lab.page({ unit: "05" });
+
+  /* ---------- middleware chain ---------- */
+  const steps = {
+    json: { path: ["json", "static", "upload", "ctrl", "valid", "svc"], skip: { static: "Path is /recipes, not /images: skipped.", upload: "Not multipart: multer does nothing and calls next()." }, notes: { json: "Content-Type is application/json: the body is parsed into req.body.", ctrl: "req.file is undefined: imagePath becomes /images/placeholder.png.", valid: "All fields present, numbers are numbers: { ok: true, data }.", svc: "INSERT Recipe and Ingredient rows; the database assigns the id." }, resp: "201 Created\nLocation: /recipes/4\n{ \"id\": 4, \"title\": \"Lentil Soup\", \"imagePath\": \"/images/placeholder.png\", ... }" },
+    multi: { path: ["json", "static", "upload", "ctrl", "valid", "svc"], skip: { json: "Not JSON: express.json() leaves the body alone and calls next().", static: "Path is /recipes: skipped." }, notes: { upload: "multer splits the body: text fields into req.body, the file into req.file, saved as public/images/uploads/<uuid>.jpg.", ctrl: "imagePath = /images/uploads/<uuid>.jpg", valid: "\"10\" is text: toNumber converts it. ingredients is JSON text and is parsed.", svc: "INSERT ..." }, resp: "201 Created\nLocation: /recipes/5\n{ \"id\": 5, \"imagePath\": \"/images/uploads/3f9c....jpg\", ... }" },
+    missing: { path: ["json", "static", "upload", "ctrl", "valid"], stopAt: "valid", skip: { static: "skipped", upload: "Not multipart: next()." }, notes: { json: "Parsed: { \"title\": \"\" }", ctrl: "Hands req.body to the validation.", valid: "Collects all errors, not only the first: { ok: false, errors }. The controller answers 400." }, resp: "400 Bad Request\n{ \"error\": \"Invalid recipe data\",\n  \"details\": [\"title is required\", \"description is required\", \"instructions is required\",\n              \"duration must be a positive integer\", ...] }" },
+    badjson: { path: ["json"], errAt: "json", notes: { json: "JSON.parse fails. express.json() calls next(err) with status 400. Express skips every normal middleware.", err: "err.status is 400: answer with JSON, not with Express' HTML error page." }, resp: "400 Bad Request\n{ \"error\": \"<message of the JSON parser>\" }" },
+    big: { path: ["json", "static", "upload"], errAt: "upload", skip: { json: "Not JSON: next().", static: "skipped" }, notes: { upload: "limits.fileSize is 5 MB: multer calls next(new MulterError(\"LIMIT_FILE_SIZE\")).", err: "err instanceof multer.MulterError → 400." }, resp: "400 Bad Request\n{ \"error\": \"File too large\" }" },
+    pdf: { path: ["json", "static", "upload"], errAt: "upload", skip: { json: "Not JSON: next().", static: "skipped" }, notes: { upload: "fileFilter: mimetype application/pdf does not start with image/ → error with status 400.", err: "err.status 400 → JSON response." }, resp: "400 Bad Request\n{ \"error\": \"Only image files are allowed\" }" },
+  };
+  let reqKey = "json";
+  const st = (k) => $(`#lane .station[data-s="${k}"]`);
+  const resetLane = () => { $$("#lane .station").forEach((s) => s.classList.remove("active", "skip", "fail")); $("#lanePacket").style.opacity = 0; };
+  seg($("#reqSeg"), (v) => { reqKey = v; resetLane(); $("#respBox").textContent = "–"; $("#mwTitle").textContent = "Ready"; $("#mwText").textContent = "Press POST /recipes."; });
+  const say = (k, txt) => { $("#mwTitle").textContent = st(k).querySelector("b").textContent; $("#mwText").textContent = txt; };
+  $("#reqSend").addEventListener("click", async (e) => {
+    const b = e.currentTarget; b.disabled = true; resetLane();
+    const f = steps[reqKey], lane = $("#lane"), p = $("#lanePacket");
+    $("#respBox").textContent = "waiting ...";
+    let prev = "client"; st("client").classList.add("active");
+    for (const k of f.path) {
+      await Lab.travelY(p, lane, st(prev), st(k), 380);
+      st(prev).classList.remove("active");
+      if (f.skip?.[k]) { st(k).classList.add("skip"); say(k, f.skip[k]); await wait(700); }
+      else { st(k).classList.add("active"); say(k, f.notes[k] || ""); await wait(1100); }
+      prev = k;
+      if (f.errAt === k) {
+        st(k).classList.add("fail");
+        await Lab.travelY(p, lane, st(k), st("err"), 600, { err: true });
+        st("err").classList.add("active"); say("err", f.notes.err); await wait(1200);
+        prev = "err"; break;
+      }
+      if (f.stopAt === k) st(k).classList.add("fail");
+    }
+    const ok = f.resp.startsWith("2");
+    await Lab.travelY(p, lane, st(prev), st("client"), 700, { err: !ok });
+    $("#respBox").innerHTML = `<span class="status s${f.resp[0]}">${f.resp.slice(0, 3)}</span>${esc(f.resp.slice(3))}`;
+    b.disabled = false; mark("chain");
+  });
+
+  /* ---------- json vs multipart ---------- */
+  const bodies = {
+    json: {
+      reader: "read by express.json()",
+      sent: '{\n  "title": "Lentil Soup",\n  "duration": 40,\n  "servings": 4,\n  "ingredients": [\n    { "name": "Lentils", "amount": 250, "unit": "g" }\n  ]\n}',
+      got: [["req.body.title", "\"Lentil Soup\"", "str"], ["req.body.duration", "40", "num"], ["req.body.servings", "4", "num"], ["req.body.ingredients", "[ { name: \"Lentils\", ... } ]  array", "num"], ["req.file", "undefined", "str"]],
+      text: "Numbers arrive as numbers, ingredients as an array. No file possible.",
+    },
+    multi: {
+      reader: "read by multer",
+      sent: 'title        = Lentil Soup\nduration     = 40\nservings     = 4\ningredients  = [{"name":"Lentils","amount":250,"unit":"g"}]\nimage        = (binary) soup.jpg',
+      got: [["req.body.title", "\"Lentil Soup\"", "str"], ["req.body.duration", "\"40\"", "str"], ["req.body.servings", "\"4\"", "str"], ["req.body.ingredients", "'[{\"name\":\"Lentils\",...}]'  one string", "str"], ["req.file", "{ filename: \"3f9c….jpg\", size: 48213, ... }", "file"]],
+      text: "Every field is text. The validation converts \"40\" to a number and parses the ingredients JSON. Otherwise: \"duration must be a positive integer\" although 40 was sent.",
+    },
+  };
+  const seenBody = new Set();
+  function showBody(k) {
+    seenBody.add(k);
+    const b = bodies[k];
+    $("#bodySent").textContent = b.sent; $("#bodyReader").textContent = b.reader;
+    $("#bodyGot").innerHTML = b.got.map(([n, v, t]) => `<div class="swap">${esc(n)} = ${esc(v)}<span class="typ ${t}">${t === "num" ? (v.includes("array") ? "array" : "number") : t === "file" ? "file" : v === "undefined" ? "undefined" : "string"}</span></div>`).join("");
+    $("#bodyText").textContent = b.text;
+    if (seenBody.size === 2) mark("body");
+  }
+  seg($("#bodySeg"), showBody); showBody("json");
+
+  /* ---------- status codes ---------- */
+  Lab.sorter($("#sorter"), $("#sortScore"), $("#sortReset"), [
+    ["POST /recipes with valid data", "201", "Created. The Location header names the new recipe."],
+    ["GET /recipes/1", "200", "OK with the recipe in the body."],
+    ["DELETE /recipes/2 (exists)", "204", "No Content: deleted, empty body."],
+    ["DELETE /recipes/2 a second time", "404", "The recipe no longer exists."],
+    ["GET /recipes/abc", "400", "parseId: not a positive integer → Invalid id."],
+    ["POST with an 8 MB image", "400", "A client error, reported by multer via the errorHandler."],
+    ["POST with title missing", "400", "Invalid recipe data, with all details."],
+    ["Database file missing at runtime", "500", "Unexpected server error. Details only in the server log."],
+  ], [["200", "200"], ["201", "201"], ["204", "204"], ["400", "400"], ["404", "404"], ["500", "500"]], () => mark("codes"));
+
+  /* ---------- delete ---------- */
+  const startDb = () => ({ rows: [[1, "Spaghetti Bolognese", "/images/spaghetti-bolognese.jpg"], [2, "Pancakes", "/images/pancakes.jpg"], [4, "Lentil Soup", "/images/uploads/3f9c.jpg"]], files: ["spaghetti-bolognese.jpg", "pancakes.jpg", "placeholder.png", "uploads/3f9c.jpg"], gone: new Set(), goneFiles: new Set() });
+  let db = startDb(), delKey = "4"; const triedDel = new Set();
+  function renderDb() {
+    $("#delTable tbody").innerHTML = db.rows.map(([id, t, img]) => `<tr data-id="${id}" class="${db.gone.has(id) ? "gone" : ""}"><td>${id}</td><td>${t}</td><td class="mono" style="font-size:0.78rem">${img}</td></tr>`).join("");
+    $("#delFiles").innerHTML = db.files.map((f) => `<div data-f="${f}" class="${db.goneFiles.has(f) ? "gone" : ""}">${f}${f.startsWith("uploads/") ? ' <span style="color:var(--muted)">(uploaded)</span>' : ' <span style="color:var(--muted)">(seed)</span>'}</div>`).join("");
+  }
+  renderDb();
+  seg($("#delSeg"), (v) => { delKey = v; });
+  $("#delReset").addEventListener("click", () => { db = startDb(); renderDb(); $("#delTerm").innerHTML = '<div class="dim">// pick a request</div>'; });
+  $("#delSend").addEventListener("click", async (e) => {
+    const b = e.currentTarget; b.disabled = true; triedDel.add(delKey);
+    const term = $("#delTerm"); const add = (c, t) => term.insertAdjacentHTML("beforeend", `<div class="${c}">${esc(t)}</div>`);
+    term.innerHTML = ""; add("in", `DELETE /recipes/${delKey}`); await wait(400);
+    const id = Number(delKey);
+    if (!Number.isInteger(id) || id <= 0) { add("dim", `parseId("${delKey}") → null`); await wait(300); add("err", '400 { "error": "Invalid id" }'); }
+    else {
+      const row = db.rows.find((r) => r[0] === id);
+      if (!row || db.gone.has(id)) { add("dim", "service.remove → null (no such recipe)"); await wait(300); add("err", '404 { "error": "Recipe not found" }'); }
+      else {
+        add("dim", "prisma.recipe.delete → recipe + ingredients (Cascade)"); db.gone.add(id); renderDb(); await wait(600);
+        const f = row[2].replace("/images/", "");
+        if (row[2].startsWith("/images/uploads/")) {
+          add("dim", `deleteImage("${row[2]}") → file removed`); db.goneFiles.add(f); renderDb();
+          const el = $(`#delFiles [data-f="${f}"]`); el?.classList.add("flash2");
+        } else add("dim", `deleteImage("${row[2]}") → seed image, kept`);
+        await wait(400); add("ok", "204 No Content");
+      }
+    }
+    b.disabled = false; if (triedDel.size >= 3) mark("delete");
+  });
+
+  /* ---------- postman ---------- */
+  const reqs = [
+    ["GET", "all recipes", 200], ["POST", "recipe (JSON)", 201], ["GET", "created recipe", 200], ["POST", "missing fields", 400], ["POST", "invalid JSON", 400],
+    ["POST", "with image (form-data)", 201], ["GET", "uploaded image", 200], ["POST", "file is not an image", 400], ["GET", "invalid id /recipes/abc", 400], ["GET", "all recipes: two more", 200],
+  ];
+  const fails = {
+    none: {},
+    json: { 2: "Status 400 instead of 201: req.body is undefined, so every field is \"missing\".", 3: "recipeId was never set: GET /recipes/undefined → 400.", 10: "Only one recipe more instead of two." },
+    err: { 5: "The error arrives as an HTML page, pm.response.json() fails.", 8: "HTML page instead of { error: \"Only image files are allowed\" }." },
+    id: { 9: "Number(\"abc\") is NaN, Prisma throws → 500 Internal server error instead of 400." },
+  };
+  const runs = new Set();
+  $("#runBtn").addEventListener("click", async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    const bug = $('input[name="bug"]:checked').value; runs.add(bug);
+    const list = $("#runList"); list.innerHTML = ""; $("#runSum").textContent = "running ...";
+    let passed = 0;
+    for (let i = 0; i < reqs.length; i++) {
+      const [m, n, s] = reqs[i], why = fails[bug][i + 1];
+      const d = document.createElement("div");
+      d.innerHTML = `<span class="${why ? "f" : "p"}">${why ? "✕" : "✓"}</span><span>${i + 1}</span><span>${m} ${esc(n)}</span><span style="color:var(--muted)">expects ${s}</span>${why ? `<span class="why2">${esc(why)}</span>` : ""}`;
+      list.appendChild(d); if (!why) passed++;
+      await wait(260);
+    }
+    $("#runSum").innerHTML = `<span class="${passed === reqs.length ? "ok" : "bad"}">${passed} / ${reqs.length} requests passed</span>`;
+    b.disabled = false;
+    if (runs.has("none") && runs.size >= 2) mark("postman");
+  });
+
+  /* ---------- quiz ---------- */
+  Lab.quiz($("#quizBox"), $("#quizScore"), $("#quizReset"), [
+    ["A middleware neither calls next() nor sends a response. What happens?", ["Express moves on automatically", "The request hangs", "Express answers 500"], 1, "The chain only continues with next()."],
+    ["Why is errorHandler registered last in app.ts?", ["Order does not matter", "Error middleware must come after the routes whose errors it handles", "Because it is the slowest"], 1, "Registration order is execution order."],
+    ["With form-data, duration arrives as ...", ["the number 40", "the string \"40\"", "undefined"], 1, "Every multipart field is text; the validation converts it."],
+    ["DELETE succeeded. Status and body?", ["200 with the deleted recipe", "204 with an empty body", "201"], 1, "204 No Content."],
+    ["Why does the API need no cors middleware?", ["It is installed by default", "The web app calls it from the server, not from the browser", "CORS only matters for GET"], 1, "CORS is a browser rule (see unit 06)."],
+    ["GET /recipes/abc returns 500. What is missing?", ["express.json()", "parseId in the controller", "multer"], 1, "Without it NaN reaches Prisma, which throws."],
+  ], () => mark("quiz"));
+})();
+</script>
+</body>
+</html>
