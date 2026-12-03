@@ -38,6 +38,34 @@
   /* ---------- page shell: topbar, rail, sidebar toggle ---------- */
   const ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><line x1="6" y1="2.5" x2="6" y2="13.5"/><rect class="pane" x="2.2" y="3.2" width="3.2" height="9.6" fill="currentColor" stroke="none"/></svg>';
 
+  /* ---------- theme: system -> light -> dark, saved in localStorage ---------- */
+  const THEME_KEY = "macrobite-lab:theme";
+  const THEMES = {
+    system: { label: "System", icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="8.5" rx="1"/><path d="M5.5 13.5h5M8 11v2.5"/></svg>' },
+    light: { label: "Light", icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>' },
+    dark: { label: "Dark", icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5a5.8 5.8 0 1 0 7.1 7.1z"/></svg>' },
+  };
+  const ORDER = ["system", "light", "dark"];
+  function getTheme() { try { const t = localStorage.getItem(THEME_KEY); return t === "light" || t === "dark" ? t : "system"; } catch { return "system"; } }
+  function setTheme(t) {
+    const root = document.documentElement;
+    if (t === "system") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", t);
+    try { if (t === "system") localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, t); } catch {}
+  }
+  function themeButton() {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "icon-btn theme-btn";
+    const show = () => {
+      const t = getTheme(), next = ORDER[(ORDER.indexOf(t) + 1) % ORDER.length];
+      b.innerHTML = THEMES[t].icon;
+      const l = `Theme: ${THEMES[t].label}. Switch to ${THEMES[next].label}`;
+      b.setAttribute("aria-label", l); b.title = l;
+    };
+    b.addEventListener("click", () => { const t = getTheme(); setTheme(ORDER[(ORDER.indexOf(t) + 1) % ORDER.length]); show(); });
+    show();
+    return b;
+  }
+
   function topbar(unit) {
     const i = unit ? UNITS.findIndex((u) => u.id === unit.id) : -1;
     const prev = i > 0 ? UNITS[i - 1] : null, next = i >= 0 && i < UNITS.length - 1 ? UNITS[i + 1] : null;
@@ -52,6 +80,7 @@
         ${next ? `<a href="${next.file}" title="${esc(next.title)}">${next.id} ›</a>` : ""}
       </nav>` : ""}
     </div>`;
+    h.firstElementChild.appendChild(themeButton());
     return h;
   }
 
