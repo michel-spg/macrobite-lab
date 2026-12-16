@@ -99,12 +99,20 @@
 
     const secs = $$("main section[data-nav]");
     total = secs.length;
+    // data-task: where this chapter is needed in the worksheet
+    secs.filter((s) => s.dataset.task).forEach((s) => {
+      const n = document.createElement("p"); n.className = "task";
+      n.innerHTML = `<b>In the task</b> ${esc(s.dataset.task)}`;
+      $("h2", s).after(n);
+    });
     const saved = loadAll()[unitId];
     if (saved) saved.done.forEach((d) => done.add(d));
     const rail = $("#rail");
+    let part = ""; // data-part: starts a group of chapters
     rail.innerHTML = secs.map((s, k) => {
-      const eb = $(".eyebrow", s); if (eb) eb.textContent = `Chapter ${String(k + 1).padStart(2, "0")}`;
-      return `<a href="#${s.id}" data-sec="${s.id}"><b>${String(k + 1).padStart(2, "0")}</b>${esc(s.dataset.nav)}</a>`;
+      part = s.dataset.part ?? part;
+      const eb = $(".eyebrow", s); if (eb) eb.textContent = `${part ? part + " · " : ""}Chapter ${String(k + 1).padStart(2, "0")}`;
+      return `${s.dataset.part ? `<span class="railpart">${esc(part)}</span>` : ""}<a href="#${s.id}" data-sec="${s.id}"><b>${String(k + 1).padStart(2, "0")}</b>${esc(s.dataset.nav)}</a>`;
     }).join("") + `<div class="progress">Experiments done: <span id="doneCount">0</span> / ${total}<div class="bar"><i id="doneBar"></i></div></div>
       <a class="all" href="index.html">← All units</a>`;
     renderProgress();
@@ -214,7 +222,7 @@
           const ok = Number(b.dataset.i) === correct; if (ok) right++;
           $$("button", el).forEach((x) => { x.disabled = true; if (Number(x.dataset.i) === correct) x.classList.add("correct"); });
           if (!ok) b.classList.add("incorrect");
-          const ex = $(".explain", el); ex.hidden = false; ex.textContent = (ok ? "Correct. " : "Not quite. ") + why;
+          const ex = $(".explain", el); ex.hidden = false; ex.textContent = (ok ? "Right. " : "Not quite. ") + why;
           scoreEl.textContent = `${right} / ${questions.length}`;
           if (answered === questions.length) onDone?.();
         });
@@ -255,6 +263,190 @@
     build();
   }
 
+  // copy text and report it next to the button; if the clipboard is blocked, select the source instead
+  function copyButton(btn, tip, getText, source) {
+    let timer;
+    btn.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(getText()); tip.textContent = "✓ Copied"; }
+      catch { getSelection().selectAllChildren(source); tip.textContent = "Selected. Now copy with Ctrl+C or ⌘C."; }
+      clearTimeout(timer); timer = setTimeout(() => { tip.textContent = ""; }, 4000);
+    });
+  }
+
+  // code builder: put lines of code into the sections of a test.
+  // p = { name, async, slots: [[id, label]], blocks: [{ id, code, slot?, after?, before?, gap?, why?, wrong }] }
+  // A block without a slot is a distractor. Works with drag (mouse, touch), and with buttons for the keyboard.
+  function builder(box, p, onDone) {
+    const byId = Object.fromEntries(p.blocks.map((b) => [b.id, b]));
+    const labels = Object.fromEntries(p.slots);
+    box.classList.add("builder");
+    box.innerHTML = `
+      <div class="b-col"><h3>Blocks</h3><div class="b-list b-pool" data-zone="pool"></div></div>
+      <div class="b-col b-test"><pre class="b-line"></pre>
+        ${p.slots.map(([id, l]) => `<div class="b-slot" role="group" aria-label="${esc(l)}"><div class="b-label">// ${esc(l)}</div><div class="b-list" data-zone="${id}"></div></div>`).join("")}
+        <pre class="b-line">});</pre></div>
+      <div class="row b-actions"><button class="btn primary b-check" type="button">Check</button><button class="btn b-reset" type="button">Start over</button></div>
+      <p class="b-msg" role="status"></p>
+      <div class="b-result" hidden><pre tabindex="0" aria-label="Finished test"></pre>
+        <div class="row"><button class="btn primary b-copy" type="button">Copy test</button><span class="b-tip" role="status"></span></div></div>`;
+    $(".b-line", box).textContent = `test("${p.name}", ${p.async}`;
+    const zones = $$(".b-list", box), pool = zones[0], msg = $(".b-msg", box), result = $(".b-result", box);
+    const zoneOf = (el) => el.parentElement.dataset.zone;
+    const codeOf = (el) => { const b = byId[el.dataset.id], s = $("select", el); return s ? b.code.replace("___", s.value) : b.code; };
+
+    function refresh() {
+      $$(".b-block", box).forEach((el) => {
+        const z = zoneOf(el), inPool = z === "pool";
+        $(".b-send", el).hidden = !inPool; $(".b-move", el).hidden = inPool;
+        $("[data-do=up]", el).disabled = !el.previousElementSibling;
+        $("[data-do=down]", el).disabled = !el.nextElementSibling;
+      });
+      zones.forEach((z) => z.classList.toggle("empty", !z.children.length));
+    }
+    function clearMarks() {
+      result.hidden = true; msg.textContent = "";
+      $$(".b-block", box).forEach((el) => { el.classList.remove("right", "wrong"); const n = $(".b-why", el); n.hidden = true; n.textContent = ""; });
+    }
+    function place(el, zone, ref = null) {
+      if (ref === el || (ref === el.nextElementSibling && el.parentElement === zone)) return;
+      clearMarks();
+      zone.insertBefore(el, ref);
+      refresh();
+      msg.textContent = zone === pool ? "Back to the blocks." : `Placed in ${labels[zone.dataset.zone]}, line ${[...zone.children].indexOf(el) + 1}.`;
+    }
+
+    function make(b) {
+      const el = document.createElement("div"); el.className = "b-block"; el.dataset.id = b.id;
+      const code = esc(b.code).replace("___", `<select aria-label="Status"><option value="?">?</option>${(b.gap?.options ?? []).map((o) => `<option>${esc(o)}</option>`).join("")}</select>`);
+      el.innerHTML = `<span class="b-grip" aria-hidden="true">⠿</span><code>${code}</code>
+        <div class="b-send">${p.slots.map(([id, l]) => `<button type="button" data-to="${id}" aria-label="Put into ${esc(l)}">${esc(l)}</button>`).join("")}</div>
+        <div class="b-move"><button type="button" data-do="up" aria-label="Move up">↑</button><button type="button" data-do="down" aria-label="Move down">↓</button><button type="button" data-do="out" aria-label="Remove">✕</button></div>
+        <div class="b-why" hidden></div>`;
+      $$(".b-send button, .b-move button", el).forEach((x) => x.setAttribute("aria-description", b.code.split("\n")[0]));
+      $("select", el)?.addEventListener("change", clearMarks);
+      return el;
+    }
+
+    box.addEventListener("click", (e) => {
+      const btn = e.target.closest(".b-block button"); if (!btn) return;
+      const el = btn.closest(".b-block"), z = el.parentElement;
+      if (btn.dataset.to) { place(el, zones.find((x) => x.dataset.zone === btn.dataset.to)); $("[data-do=out]", el).focus(); return; }
+      if (btn.dataset.do === "out") { place(el, pool); $(".b-send button", el).focus(); return; }
+      if (btn.dataset.do === "up") place(el, z, el.previousElementSibling);
+      else place(el, z, el.nextElementSibling.nextElementSibling);
+      // a disabled button loses the focus, so move on to the opposite one
+      (btn.disabled ? $(`[data-do=${btn.dataset.do === "up" ? "down" : "up"}]:enabled, [data-do=out]`, el) : btn).focus();
+    });
+
+    /* drag: mouse anywhere on the block, touch and pen only on the grip, so the page still scrolls */
+    let drag = null;
+    const hit = (x, y) => {
+      const zone = zones.find((z) => { const r = (z.closest(".b-slot") ?? z).getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
+      if (!zone) return null;
+      const ref = [...zone.children].find((c) => { if (c === drag.el) return false; const r = c.getBoundingClientRect(); return y < r.top + r.height / 2; }) ?? null;
+      return { zone, ref };
+    };
+    const unmark = () => { zones.forEach((z) => z.classList.remove("over")); $$(".b-before", box).forEach((x) => x.classList.remove("b-before")); };
+    function end(commit) {
+      if (!drag) return;
+      const { el, target, moved } = drag; drag = null;
+      el.classList.remove("dragging"); el.style.translate = ""; document.documentElement.classList.remove("b-grabbing"); unmark();
+      if (commit && moved && target) place(el, target.zone, target.ref);
+    }
+    box.addEventListener("pointerdown", (e) => {
+      const el = e.target.closest(".b-block");
+      if (drag || !el || e.button !== 0 || e.target.closest("button, select")) return;
+      if (e.pointerType !== "mouse" && !e.target.closest(".b-grip")) return;
+      e.preventDefault();
+      drag = { el, id: e.pointerId, x: e.pageX, y: e.pageY, moved: false, target: null };
+      el.setPointerCapture(e.pointerId);
+    });
+    box.addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.pageX - drag.x, dy = e.pageY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+      if (!drag.moved) { drag.moved = true; drag.el.classList.add("dragging"); document.documentElement.classList.add("b-grabbing"); }
+      drag.el.style.translate = `${dx}px ${dy}px`;
+      if (e.clientY < 90) scrollBy({ top: -14, behavior: "instant" }); else if (e.clientY > innerHeight - 50) scrollBy({ top: 14, behavior: "instant" });
+      unmark(); drag.target = hit(e.clientX, e.clientY);
+      if (drag.target) { drag.target.zone.classList.add("over"); drag.target.ref?.classList.add("b-before"); }
+    });
+    box.addEventListener("pointerup", (e) => { if (drag && e.pointerId === drag.id) end(true); });
+    box.addEventListener("pointercancel", (e) => { if (drag && e.pointerId === drag.id) end(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") end(false); });
+
+    function check() {
+      clearMarks();
+      const placed = zones.slice(1).flatMap((z) => [...z.children]);
+      if (!placed.length) { msg.textContent = "Put some blocks in first."; return; }
+      const pos = Object.fromEntries(placed.map((el, i) => [el.dataset.id, i]));
+      let bad = 0;
+      placed.forEach((el, i) => {
+        const b = byId[el.dataset.id], sel = $("select", el);
+        const order = (b.after ?? []).every((a) => !(a in pos) || pos[a] < i) && (b.before ?? []).every((a) => !(a in pos) || pos[a] > i);
+        const gapOk = !sel || sel.value === b.gap.correct;
+        const ok = b.slot === zoneOf(el) && order && gapOk;
+        if (!ok) bad++;
+        el.classList.add(ok ? "right" : "wrong");
+        const why = $(".b-why", el); why.hidden = false;
+        why.textContent = ok ? `✓ ${b.why}` : `✗ ${b.slot === zoneOf(el) && order ? b.gap.wrong : b.wrong}`;
+      });
+      const missing = p.blocks.filter((b) => b.slot && !(b.id in pos)).length;
+      if (bad || missing) {
+        msg.textContent = [bad && (bad === 1 ? "One block does not fit yet." : `${bad} blocks do not fit yet.`), missing && (missing === 1 ? "One block is still missing." : `${missing} blocks are still missing.`)].filter(Boolean).join(" ");
+        return;
+      }
+      msg.textContent = "All correct!";
+      const body = zones.slice(1).map((z) => `  // ${labels[z.dataset.zone]}\n` + [...z.children].map((el) => codeOf(el).replace(/^/gm, "  ")).join("\n")).join("\n\n");
+      $("pre", result).textContent = `test("${p.name}", ${p.async}\n${body}\n});`;
+      result.hidden = false;
+      onDone?.(placed.map((el) => ({ id: el.dataset.id, code: codeOf(el), phase: labels[zoneOf(el)], text: byId[el.dataset.id].why })));
+    }
+    $(".b-check", box).addEventListener("click", check);
+    const ready = $("pre", result);
+    copyButton($(".b-copy", box), $(".b-tip", box), () => ready.textContent, ready);
+    function build() { zones.forEach((z) => z.replaceChildren()); pool.append(...p.blocks.map(make)); clearMarks(); refresh(); }
+    $(".b-reset", box).addEventListener("click", build);
+    build();
+  }
+
+  // walk through a test line by line and show which part of the app is busy.
+  // p = { head, steps: [{ phase, code, text, on }], chain: [[name, detail, "real" | "fake" | "unused"]], fail?: { at, text }, term: [[class, text]], after }
+  // on = index in chain. With fail, the run stops at step fail.at.
+  function walk(box, p, onDone) {
+    const last = p.fail ? p.fail.at : p.steps.length - 1;
+    box.classList.add("walk");
+    box.innerHTML = `
+      <div class="w-chain">${p.chain.map(([n, d, s]) => `<div class="${s}"><b>${esc(n)}</b><small>${esc(d)}</small></div>`).join("")}</div>
+      <div class="w-main">
+        <div class="w-code" tabindex="0" role="group" aria-label="Code of the test"><pre>${esc(p.head)}</pre>
+          ${p.steps.map((s, i) => `${s.phase !== p.steps[i - 1]?.phase ? `<pre class="w-phase">  // ${esc(s.phase)}</pre>` : ""}<pre class="w-line">${esc(s.code.replace(/^/gm, "  "))}</pre>`).join("")}
+          <pre>});</pre></div>
+        <div class="w-side"><p class="w-text" role="status"></p>
+          <div class="row"><button class="btn primary w-next" type="button">Next line</button><button class="btn w-again" type="button">From the start</button></div></div>
+      </div>
+      <div class="terminal w-term" hidden></div>`;
+    const lines = $$(".w-line", box), nodes = $$(".w-chain > div", box), text = $(".w-text", box), next = $(".w-next", box), again = $(".w-again", box), term = $(".w-term", box);
+    let at = -1;
+    function show() {
+      const ended = at > last, failed = p.fail && at >= last;
+      lines.forEach((l, i) => {
+        l.classList.toggle("now", i === at); l.classList.toggle("past", i < at);
+        l.classList.toggle("broken", Boolean(failed && i === last)); l.classList.toggle("never", Boolean(failed && i > last));
+      });
+      nodes.forEach((n, i) => n.classList.toggle("busy", i === p.steps[at]?.on));
+      const s = p.steps[at];
+      text.innerHTML = at < 0 ? "Step through the test line by line. At the top you see which part is busy."
+        : ended ? esc(p.after) : `<b>${esc(s.phase)}</b> ${esc(p.fail && at === last ? p.fail.text : s.text)}`;
+      next.textContent = at < 0 ? "First line" : at === last ? "Show result" : "Next line";
+      next.disabled = ended; again.disabled = at < 0; term.hidden = !ended;
+      if (ended) term.innerHTML = p.term.map(([c, t]) => `<div class="${c}">${esc(t)}</div>`).join("");
+    }
+    next.addEventListener("click", () => { at++; show(); if (at > last) { again.focus({ preventScroll: true }); onDone?.(); } });
+    again.addEventListener("click", () => { at = -1; show(); next.focus({ preventScroll: true }); });
+    show();
+  }
+
   // print lines into a terminal-like box one after another
   async function typeLines(el, lines, gap = 350) {
     el.innerHTML = "";
@@ -265,5 +457,5 @@
     }
   }
 
-  window.Lab = { UNITS, reduce, $, $$, wait, esc, page, mark, seg, travel, travelY, sorter, quiz, orderGame, typeLines, loadAll };
+  window.Lab = { UNITS, reduce, $, $$, wait, esc, page, mark, seg, travel, travelY, sorter, quiz, orderGame, builder, walk, copyButton, typeLines, loadAll };
 })();

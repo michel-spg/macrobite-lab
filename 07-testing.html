@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>07 · Testing · MacroBite Lab</title>
+<title>07 · Testen · MacroBite Lab</title>
 <link rel="stylesheet" href="assets/lab.css">
 <script src="assets/theme.js"></script>
 <style>
@@ -11,7 +11,7 @@
 .pyramid button { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 6px; padding: 12px; font-weight: 600; transition: border-color .2s, background .2s; }
 .pyramid button:hover { border-color: var(--accent); }
 .pyramid button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
-.pyramid .l3 { width: 40%; } .pyramid .l2 { width: 65%; } .pyramid .l1 { width: 90%; }
+.pyramid .l3 { width: 42%; } .pyramid .l2 { width: 58%; } .pyramid .l1 { width: 74%; } .pyramid .l0 { width: 90%; }
 .facts { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 12px; font-size: 0.93rem; }
 .facts dt { color: var(--muted); font-weight: 600; }
 .facts dd { margin: 0; }
@@ -39,39 +39,123 @@
     <header class="hero">
       <div class="eyebrow">Unit 07 · macrobite-webapp</div>
       <h1>Many small tests, <em>few big ones</em>.</h1>
-      <p class="lead">A test calls part of the app and compares the result with an expectation. Vitest runs fast unit, component and integration tests in Node.js, Playwright drives a real browser against the real app and API.</p>
+      <p class="lead">A test calls a part of the app and compares the result with an expectation. Vitest runs fast unit, component and integration tests in Node.js, Playwright controls a real browser against the real app and the real API.</p>
     </header>
 
-    <section id="levels" data-nav="Test levels">
+    <div class="card plan" id="plan">
+      <h2 style="font-size:1.4rem">Your roadmap for the testing task</h2>
+      <p>You work in pairs on one computer. You assemble every test here, try it out and run it in the project. At the end of each part you record the result in the report and present it. Your progress is stored in this browser.</p>
+      <ol id="planList"></ol>
+    </div>
+
+    <section id="levels" data-nav="Test levels" data-part="Get to know" data-task="Part 1, step 1: the overview before you assign the situations.">
       <div class="eyebrow"></div>
       <h2>Test levels</h2>
-      <p>The further out a test is, the closer it is to reality, the slower it runs, and the harder it is to find the cause of a red test. Click each level.</p>
+      <p>The further out a test starts, the closer it is to reality, the slower it runs and the harder it is to find the cause when it turns red. Click every level.</p>
       <div class="grid2">
         <div class="card pyramid" id="pyr">
           <button type="button" class="l3" data-v="e2e" aria-pressed="false">End-to-end</button>
-          <button type="button" class="l2" data-v="int" aria-pressed="false">Integration</button>
-          <button type="button" class="l1" data-v="unit" aria-pressed="true">Unit and component</button>
+          <button type="button" class="l2" data-v="integration" aria-pressed="false">Integration</button>
+          <button type="button" class="l1" data-v="component" aria-pressed="false">Component</button>
+          <button type="button" class="l0" data-v="unit" aria-pressed="true">Unit</button>
         </div>
         <div class="card" style="display:grid; gap:12px; align-content:start">
           <dl class="facts" id="levelFacts"></dl>
           <div><small style="color:var(--muted)">Time for one test</small><div class="timebar"><i id="levelBar"></i></div></div>
+          <a class="next-link" id="levelLink" href="#unit"></a>
         </div>
       </div>
     </section>
 
-    <section id="where" data-nav="Which level?">
+    <section id="unit" data-nav="Unit test" data-task="Part 1: test 1b is a unit test.">
+      <div class="eyebrow"></div>
+      <h2>Unit test: one function</h2>
+      <p>You call a single function and compare what it returns. Everything it needs from outside you replace with a test double. The example is a small weather app: <code>getWeather</code> loads a temperature and adds the unit.</p>
+      <div class="level" data-level="unit"></div>
+    </section>
+
+    <section id="component" data-nav="Component test" data-task="Part 1: test 2b is a component test.">
+      <div class="eyebrow"></div>
+      <h2>Component test: a piece of the user interface</h2>
+      <p>You render a component and use it like a person: read, click, type. There is no real browser, <em>jsdom</em> imitates the page in Node.js. The example is a counter with the button <em>More</em>.</p>
+      <div class="level" data-level="component"></div>
+    </section>
+
+    <section id="integration" data-nav="Integration test" data-task="Part 2: test 3b is an integration test.">
+      <div class="eyebrow"></div>
+      <h2>Integration test: several parts together</h2>
+      <p>Page, load function and components run for real and have to fit together. Only the API is replaced: <em>MSW</em> intercepts the request and answers. The example is the page of the weather app, it loads its data with <code>getWeather</code>.</p>
+      <div class="level" data-level="integration"></div>
+    </section>
+
+    <section id="e2e" data-nav="E2E test" data-task="Part 2: test 4b is an E2E test.">
+      <div class="eyebrow"></div>
+      <h2>E2E test: the whole way</h2>
+      <p><em>Playwright</em> controls a real browser against the real app, the real API and the real database. The test takes the same way as a user. The example is a contact form with a thank-you page.</p>
+      <div class="level" data-level="e2e"></div>
+    </section>
+
+    <section id="where" data-nav="Which level?" data-task="Part 1, step 1: here you practise assigning. Afterwards you assign the six situations on the sheet without the lab.">
       <div class="eyebrow"></div>
       <h2>Which level for which code?</h2>
-      <p>An error should be found on the <strong>lowest</strong> level on which it shows up. Sort the MacroBite code.</p>
+      <p>A bug should be found on the <strong>lowest</strong> level on which it shows up. Assign the MacroBite code.</p>
       <div class="sorter" id="sorter"></div>
       <div class="row"><span id="sortScore" class="mono"></span><button class="btn" id="sortReset" type="button">Start over</button></div>
       <div class="note">An <code>async</code> Server Component cannot be rendered with <code>render(&lt;RecipesPage /&gt;)</code>. Trick for integration tests: <code>render(await RecipesPage())</code>.</div>
     </section>
 
-    <section id="standins" data-nav="Stand-ins">
+    <section id="aaa" data-nav="Arrange, Act, Assert" data-part="Build and try out" data-task="Part 1 and 2: every test in the exercise files is structured like this.">
+      <div class="eyebrow"></div>
+      <h2>Arrange, Act, Assert</h2>
+      <p>You know the pattern from the four examples: prepare, do one thing, check. Now assign lines from MacroBite, then you are ready for the builder.</p>
+      <div class="sorter" id="aaaSorter"></div>
+      <div class="row"><span id="aaaScore" class="mono"></span><button class="btn" id="aaaReset" type="button">Start over</button></div>
+    </section>
+
+    <section id="starter" data-nav="Starter project" data-task="Part 1, step 2: the same steps as on the sheet, here with help for problems.">
+      <div class="eyebrow"></div>
+      <h2>Set up the starter project</h2>
+      <p>In the lab you build the tests, in the starter project they really run. It is then in the folder <code>testing/macrobite-webapp</code> and contains the MacroBite WebApp, four exercise files and all tools. You set it up once.</p>
+      <div class="seg" role="group" aria-label="How do you get the project?" id="getSeg">
+        <button type="button" aria-pressed="true" data-v="clone">with git clone</button>
+        <button type="button" aria-pressed="false" data-v="zip">with the ZIP from Moodle</button>
+      </div>
+      <div class="card"><ol class="howto" id="starterSteps"></ol></div>
+      <div class="card paste" id="starterCheck"></div>
+
+      <h3>What is where?</h3>
+      <div style="overflow-x:auto"><table class="mini">
+        <thead><tr><th>Test</th><th>File</th><th>Run</th></tr></thead>
+        <tbody id="fileRows"></tbody>
+      </table></div>
+      <p>Every exercise file contains two tests. <strong>a</strong> is finished and serves as a model. <strong>b</strong> consists of comments with <code>TODO</code> only and is therefore red. You replace it with your test from the builder.</p>
+
+      <h3 id="bugs">1a and 2a are red: two real bugs in the app</h3>
+      <div class="card"><ol class="howto" id="bugSteps"></ol></div>
+      <details class="more" id="apiHelp"><summary>Only for test 4b: start the API</summary>
+        <ol class="howto" id="apiSteps"></ol>
+      </details>
+    </section>
+
+    <section id="builder" data-nav="Test builder" data-task="1b and 2b belong to part 1, 3b and 4b to part 2.">
+      <div class="eyebrow"></div>
+      <h2>Test builder</h2>
+      <p>Every test is created in three steps: <strong>build</strong> (drag lines of code or use the buttons), <strong>try it in the lab</strong> and <strong>run it in the starter project</strong>.</p>
+      <div class="seg" role="group" aria-label="Choose a test" id="buildSeg">
+        <button type="button" aria-pressed="true" data-v="1b">1b · Unit</button>
+        <button type="button" aria-pressed="false" data-v="2b">2b · Component</button>
+        <button type="button" aria-pressed="false" data-v="3b">3b · Integration</button>
+        <button type="button" aria-pressed="false" data-v="4b">4b · E2E</button>
+      </div>
+      <p id="buildGoal"></p>
+      <p id="buildIntro"></p>
+      <div id="buildBoxes"></div>
+    </section>
+
+    <section id="standins" data-nav="Stand-ins" data-part="Go deeper" data-task="Pair task: here you find the right test double for your own tests.">
       <div class="eyebrow"></div>
       <h2>Stand-ins: what is replaced?</h2>
-      <p>So that a test does not depend on a running API, parts are replaced. Rule of thumb: a unit test replaces the <strong>direct neighbours</strong>, an integration test only the <strong>outside world</strong>. Pick a tool.</p>
+      <p>So that a test does not depend on a running API, parts are replaced. Rule of thumb: a unit test replaces the <strong>direct neighbours</strong>, an integration test only the <strong>outside world</strong>. Choose a tool.</p>
       <div class="seg" role="group" aria-label="Tool" id="toolSeg">
         <button type="button" aria-pressed="true" data-v="stub">vi.stubGlobal("fetch")</button>
         <button type="button" aria-pressed="false" data-v="mock">vi.mock("next/navigation")</button>
@@ -88,18 +172,10 @@
       </div>
     </section>
 
-    <section id="aaa" data-nav="Arrange, Act, Assert">
-      <div class="eyebrow"></div>
-      <h2>Arrange, Act, Assert</h2>
-      <p>Every test has three parts: prepare, do one thing, check. Sort the lines.</p>
-      <div class="sorter" id="aaaSorter"></div>
-      <div class="row"><span id="aaaScore" class="mono"></span><button class="btn" id="aaaReset" type="button">Start over</button></div>
-    </section>
-
-    <section id="mutate" data-nav="Make tests fail">
+    <section id="mutate" data-nav="Make tests fail" data-task="Pair task, step 3: there you hide a bug yourselves that at least one of your tests finds. Here you see what that looks like.">
       <div class="eyebrow"></div>
       <h2>Make tests fail</h2>
-      <p>A test that never turns red proves nothing. Build an error into the app and run the tests. Which level reports it?</p>
+      <p>A test that never turns red proves nothing. Build a bug into the app and run the tests. Which level reports it?</p>
       <div class="seg" role="group" aria-label="Change" id="mutSeg">
         <button type="button" aria-pressed="true" data-v="0">getRecipe: if (false) instead of 404 check</button>
         <button type="button" aria-pressed="false" data-v="1">createRecipe: image.size &gt;= 0</button>
@@ -112,11 +188,11 @@
       <p id="mutText" style="font-size:0.93rem"></p>
     </section>
 
-    <section id="quiz" data-nav="Check yourself">
+    <section id="quiz" data-nav="Check yourself" data-task="Preparation for the review questions: the questions on the sheet go deeper, here you warm up.">
       <div class="eyebrow"></div>
       <h2>Check yourself</h2>
       <div class="quiz" id="quizBox"></div>
-      <div class="row"><span class="score" id="quizScore"></span><button class="btn" id="quizReset" type="button">Try again</button></div>
+      <div class="row"><span class="score" id="quizScore"></span><button class="btn" id="quizReset" type="button">Again</button></div>
     </section>
   </main>
 </div>
@@ -124,28 +200,228 @@
 <script src="assets/lab.js"></script>
 <script>
 (() => {
-  const { $, $$, wait, esc, seg, mark } = Lab;
+  const { $, $$, esc, seg } = Lab;
   Lab.page({ unit: "07" });
+  const mark = (id) => { Lab.mark(id); renderPlan(); };
+  const T = {
+ "vitest": 43,
+ "e2e": 10,
+ "stub": "const fetchMock = vi.fn();\nvi.stubGlobal(\"fetch\", fetchMock);\n\nfetchMock.mockResolvedValue(jsonResponse({ error: \"Recipe not found\" }, 404));\nexpect(await getRecipe(\"99\")).toBeNull();\n\nafterEach(() => vi.unstubAllGlobals());",
+ "mock": "const { revalidatePath, redirect } = vi.hoisted(() => ({\n  revalidatePath: vi.fn(),\n  redirect: vi.fn((url: string) => { throw new Error(`NEXT_REDIRECT:${url}`); }),\n}));\nvi.mock(\"next/cache\", () => ({ revalidatePath }));\nvi.mock(\"next/navigation\", () => ({ redirect }));\n\nawait expect(createRecipe(initial, formData())).rejects.toThrow(\"NEXT_REDIRECT:/recipes/4\");\nexpect(revalidatePath).toHaveBeenCalledWith(\"/recipes\");",
+ "fn": "const { createRecipe } = vi.hoisted(() => ({ createRecipe: vi.fn() }));\nvi.mock(\"../../app/actions/recipes\", () => ({ createRecipe }));\n\ncreateRecipe.mockResolvedValue({ error: \"Invalid recipe data\", details: [\"title is required\"] });\nrender(<AddRecipeForm />);\nawait user.click(screen.getByRole(\"button\", { name: \"Save recipe\" }));\nexpect(await screen.findByRole(\"alert\")).toHaveTextContent(\"title is required\");",
+ "msw": "const server = setupServer(\n  http.get(\"http://localhost:3000/recipes\", () => HttpResponse.json(recipes)),\n);\nbeforeAll(() => server.listen({ onUnhandledFrame: \"error\" }));\n\nrender(await RecipesPage());\nexpect(screen.getAllByRole(\"link\", { name: \"Details\" })).toHaveLength(3);",
+ "mockText": "Replaces whole modules for the entire test file. vi.mock is hoisted to the top of the file, so the fakes are created with vi.hoisted. The fake redirect throws like the real one, so code after it can never run.",
+ "muts": [
+  {
+   "red": [
+    [
+     "unit",
+     "recipes-lib.test.ts › returns null on 404"
+    ],
+    [
+     "unit",
+     "recipes-lib.test.ts › encodes the id in the URL"
+    ],
+    [
+     "int",
+     "pages.test.tsx › calls notFound on 404"
+    ],
+    [
+     "e2e",
+     "recipes.spec.ts › unknown id returns status 404"
+    ]
+   ],
+   "text": "Three levels turn red. The unit test points straight at getRecipe. The URL test fails too because its double answers with 404."
+  },
+  {
+   "red": [
+    [
+     "unit",
+     "create-recipe-action.test.ts › omits an empty image"
+    ],
+    [
+     "int",
+     "add-recipe-flow.test.tsx › sends multipart/form-data with the expected fields"
+    ],
+    [
+     "e2e",
+     "add-recipe.spec.ts › creates a recipe with two ingredients"
+    ],
+    [
+     "e2e",
+     "add-recipe.spec.ts › shows the API error for a title of spaces only and keeps the input"
+    ]
+   ],
+   "text": "The empty file field is now sent along, and the real API rejects it. The unit test names the cause, the E2E tests only show that saving no longer works."
+  },
+  {
+   "red": [
+    [
+     "comp",
+     "AddRecipeForm.test.tsx › starts with one row and no remove button"
+    ],
+    [
+     "e2e",
+     "add-recipe.spec.ts › adds and removes ingredient rows"
+    ]
+   ],
+   "text": "Component test and E2E test. The component test is faster and names the component."
+  },
+  {
+   "red": [
+    [
+     "unit",
+     "create-recipe-action.test.ts › combines the ingredient rows into one JSON field"
+    ],
+    [
+     "int",
+     "add-recipe-flow.test.tsx › sends multipart/form-data with the expected fields"
+    ],
+    [
+     "e2e",
+     "add-recipe.spec.ts › creates a recipe with two ingredients"
+    ]
+   ],
+   "text": "All three kinds notice it. The unit test is the most precise: it names the field."
+  },
+  {
+   "red": [
+    [
+     "comp",
+     "Header.test.tsx › Header shows every menu item with its target"
+    ],
+    [
+     "e2e",
+     "navigation.spec.ts › menu leads to every page"
+    ]
+   ],
+   "text": "Component and E2E. A red E2E test alone would only say that something somewhere no longer fits."
+  }
+ ]
+};
 
-  /* ---------- levels ---------- */
+  /* ---------- Ebenen ---------- */
   const levels = {
-    unit: [["Question", "Does this one function or component behave correctly?"], ["Runs in", "Node.js with jsdom, everything else replaced"], ["Speed", "milliseconds, very many possible"], ["Tool", "Vitest + Testing Library"], ["Example", "returns null on 404"]],
-    int: [["Question", "Do several parts work together correctly?"], ["Runs in", "Node.js with jsdom, only the network replaced (MSW)"], ["Speed", "tenths of a second"], ["Tool", "Vitest + MSW"], ["Example", "form + Server Action + network"]],
-    e2e: [["Question", "Does the app work for a user, from the click to the database?"], ["Runs in", "real browser, real web app, real API"], ["Speed", "seconds, few tests"], ["Tool", "Playwright"], ["Example", "create a recipe, get redirected to its page"]],
+    unit: [["Question", "Is the rule in this one function right?"], ["Runs in", "Node.js, everything else is replaced"], ["Speed", "milliseconds, very many possible"], ["Tool", "Vitest"], ["In MacroBite", "getRecipe returns null on 404"]],
+    component: [["Question", "Does this one component show and do the right thing?"], ["Runs in", "Node.js with jsdom, Server Actions are replaced"], ["Speed", "milliseconds, many possible"], ["Tool", "Vitest + Testing Library"], ["In MacroBite", "RecipeGrid links every card to its detail page"]],
+    integration: [["Question", "Do several parts work together correctly?"], ["Runs in", "Node.js with jsdom, only the API is replaced"], ["Speed", "tenths of a second"], ["Tool", "Vitest + Testing Library + MSW"], ["In MacroBite", "/recipes shows the recipes the API returns"]],
+    e2e: [["Question", "Does the whole workflow work for a user?"], ["Runs in", "real browser, real web app, real API"], ["Speed", "seconds, few tests"], ["Tool", "Playwright"], ["In MacroBite", "The link on the start page leads to the recipes"]],
   };
-  const widths = { unit: 4, int: 22, e2e: 100 };
+  const levelName = { unit: "Unit test", component: "Component test", integration: "Integration test", e2e: "E2E test" };
+  const widths = { unit: 3, component: 6, integration: 22, e2e: 100 };
   const seenLv = new Set();
   function showLevel(k) {
     seenLv.add(k);
     $$("#pyr button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === k)));
     $("#levelFacts").innerHTML = levels[k].map(([t, d]) => `<dt>${t}</dt><dd>${esc(d)}</dd>`).join("");
+    $("#levelLink").href = `#${k}`; $("#levelLink").textContent = `${levelName[k]} explained →`;
     const bar = $("#levelBar"); bar.style.width = "0"; bar.animate([{ width: "0%" }, { width: widths[k] + "%" }], { duration: Lab.reduce ? 1 : 700, fill: "forwards", easing: "ease-out" });
-    if (seenLv.size === 3) mark("levels");
+    if (seenLv.size === 4) mark("levels");
   }
-  $("#pyr").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) showLevel(b.dataset.v); });
-  showLevel("unit");
 
-  /* ---------- which level ---------- */
+  /* ---------- introduction to the four kinds of test ---------- */
+  // same examples as on the theory sheet, on purpose not from MacroBite
+  const INTRO = {
+    unit: {
+      puzzle: "1b",
+      facts: [["Real", "only this function"], ["Replaced", "everything from outside, for example fetch"], ["Good for", "calculations, conversions, special cases, error handling"], ["Not good for", "looks, clicks, navigation"]],
+      head: 'test("getWeather adds the unit", async () => {',
+      chain: [["Test", "weather.test.ts", "real"], ["getWeather()", "real", "real"], ["fetch", "stand-in", "fake"], ["API", "not reached", "unused"]],
+      steps: [
+        { phase: "Arrange", on: 2, code: "const fetchMock = vi.fn().mockResolvedValue(Response.json({ temp: 21 }));", text: "A test double is created. It always answers 21, whatever the weather is like." },
+        { phase: "Arrange", on: 2, code: 'vi.stubGlobal("fetch", fetchMock);', text: "From now on fetch is the double. Nothing goes into the network." },
+        { phase: "Act", on: 1, code: 'const text = await getWeather("vienna");', text: "The real function runs. It calls fetch, gets 21 and adds the unit." },
+        { phase: "Assert", on: 0, code: 'expect(text).toBe("21 °C");', text: "Does the result match the expectation? Yes, so the test is green." },
+      ],
+      term: [["in", "$ npx vitest run weather"], ["ok", " Test Files  1 passed (1)"], ["ok", "      Tests  1 passed (1)"]],
+      after: "Green, in milliseconds. No browser, no API.",
+      catches: [
+        ["getWeather forgets the unit and returns just 21", "yes", "“21 °C” is expected, the test turns red."],
+        ["The weather page does not call getWeather at all", "no", "The page is not part of this test. That needs an integration test."],
+        ["From today the real API calls the field temperature instead of temp", "no", "The double still answers with temp. What is replaced is not checked."],
+      ],
+      words: [["vi.fn()", "A test double for a function. It also remembers how it was called."], [".mockResolvedValue(value)", "The double returns a Promise with this value."], ['vi.stubGlobal("fetch", double)', "Replaces the global fetch."], ["Response.json(data, { status: ... })", "Builds a response like an API sends it. You can leave out the status, then it is 200."], ["expect(x).toBe(y)", "Exactly equal, for text and numbers. For objects and lists: toEqual."], ["expect(x).toBeNull()", "The value is null."]],
+    },
+    component: {
+      puzzle: "2b",
+      facts: [["Real", "the component with its state"], ["Replaced", "Server Actions and other modules it calls"], ["Good for", "display depending on data, clicks, form state"], ["Not good for", "layout, load times, real navigation"]],
+      head: 'test("More increases the count", async () => {',
+      chain: [["Test", "Counter.test.tsx", "real"], ["<Counter />", "real", "real"], ["jsdom", "instead of a browser", "fake"], ["Server", "not reached", "unused"]],
+      steps: [
+        { phase: "Arrange", on: 0, code: "const user = userEvent.setup();", text: "A user who can click and type." },
+        { phase: "Arrange", on: 2, code: "render(<Counter />);", text: "The component is drawn in jsdom. It now shows “Count: 0” and the button “More”." },
+        { phase: "Act", on: 1, code: 'await user.click(screen.getByRole("button", { name: "More" }));', text: "The test looks for the button the way you see it and clicks. The component increases its count." },
+        { phase: "Assert", on: 2, code: 'expect(screen.getByText("Count: 1")).toBeInTheDocument();', text: "Is the new text on the page? Yes, so the test is green." },
+      ],
+      term: [["in", "$ npx vitest run Counter"], ["ok", " Test Files  1 passed (1)"], ["ok", "      Tests  1 passed (1)"]],
+      after: "Green. The test used the component like a person, but without a browser.",
+      catches: [
+        ["A click on More increases the count by 2", "yes", "Then it says “Count: 2”, and the expected text is missing."],
+        ["The button suddenly says Less", "yes", "getByRole finds no button named “More”. The test stops."],
+        ["The menu covers the button, you cannot click it", "no", "jsdom has no layout. Only a real browser sees that."],
+      ],
+      words: [["render(<Counter />)", "Draws the component in jsdom."], ["userEvent.setup()", "Creates a user. Every action needs await."], ['screen.getByRole("button", { name: "More" })', "Finds an element by role and name. This is the best choice."], ['screen.getByPlaceholderText("Search")', "Finds an input field by its placeholder."], ["getBy...", "Exactly one match, otherwise the test turns red."], ["getAllBy...", "List of all matches. Count them with toHaveLength(2)."]],
+    },
+    integration: {
+      puzzle: "3b",
+      facts: [["Real", "page, components, load function and fetch"], ["Replaced", "only the API (MSW)"], ["Good for", "pages with data, error responses of the API"], ["Not good for", "single calculation rules, workflows across several pages"]],
+      head: 'test("the weather page shows the value of the API", async () => {',
+      chain: [["Test", "page.test.tsx", "real"], ["WeatherPage", "real", "real"], ["getWeather + fetch", "real", "real"], ["API", "played by MSW", "fake"]],
+      steps: [
+        { phase: "Arrange", on: 3, code: 'server.use(\n  http.get("http://localhost:3000/weather/vienna", () =>\n    HttpResponse.json({ temp: 30 }),\n  ),\n);', text: "Only for this test: if someone asks for the weather in Vienna, MSW answers 30." },
+        { phase: "Act", on: 2, code: "render(await WeatherPage());", text: "The page is an async function. It really loads with getWeather and fetch, MSW answers at the other end. Only then is it rendered." },
+        { phase: "Assert", on: 1, code: 'expect(screen.getByText("Vienna: 30 °C")).toBeInTheDocument();', text: "Did the value of the API get through all stations onto the page? Yes, green." },
+      ],
+      term: [["in", "$ npx vitest run page"], ["ok", " Test Files  1 passed (1)"], ["ok", "      Tests  1 passed (1)"]],
+      after: "Green. What was checked is the interaction of page, load function and fetch.",
+      catches: [
+        ["The page always shows 21 °C instead of the loaded value", "yes", "The fake API returns 30, so “Vienna: 30 °C” is missing."],
+        ["getWeather requests the wrong address /forecast/vienna", "yes", "fetch is real. MSW has no answer for this address, the test turns red."],
+        ["The real API is switched off", "no", "The API is replaced. Only an E2E test notices that."],
+      ],
+      words: [["server.use(...)", "Changes the response of the fake API, but only for this one test."], ["http.get(address, () => ...)", "Defines which request is answered how."], ["HttpResponse.json(data)", "A response with data."], ["new HttpResponse(null, { status: ... })", "A response without data, with a certain status."], ["render(await WeatherPage())", "First await the page, then render."], ["await expect(promise).rejects.toThrow(text)", "Expects a call to end with an error."]],
+    },
+    e2e: {
+      puzzle: "4b",
+      facts: [["Real", "browser, web app, API and database"], ["Replaced", "nothing"], ["Good for", "important paths, navigation, redirects, saved data"], ["Not good for", "every detail, it is too slow for that"]],
+      head: 'test("the contact form leads to the thank-you page", async ({ page }) => {',
+      chain: [["Test", "Playwright", "real"], ["Browser", "Chromium", "real"], ["Web app", "Next.js", "real"], ["API + database", "real", "real"]],
+      steps: [
+        { phase: "Arrange", on: 1, code: 'await page.goto("/contact");', text: "A real browser opens the page." },
+        { phase: "Act", on: 1, code: 'await page.getByLabel("Message").fill("Hello!");', text: "Playwright finds the field by its label and fills it in." },
+        { phase: "Act", on: 3, code: 'await page.getByRole("button", { name: "Send" }).click();', text: "The click sends the form: through the web app to the API and into the database." },
+        { phase: "Assert", on: 2, code: 'await expect(page).toHaveURL("/thanks");', text: "The test waits until the web app redirects to the thank-you page." },
+        { phase: "Assert", on: 1, code: 'await expect(page.getByText("Thanks!")).toBeVisible();', text: "Does the user see the text? Yes, so the test is green." },
+      ],
+      term: [["in", "$ npx playwright test contact"], ["ok", "  ✓  1 [chromium] › contact.spec.ts › the contact form leads to the thank-you page"], ["ok", "  1 passed"]],
+      after: "Green, but it takes seconds instead of milliseconds. In return the whole app took part.",
+      catches: [
+        ["After sending you stay on /contact", "yes", "toHaveURL waits in vain for /thanks, the test turns red."],
+        ["The API is switched off", "yes", "Nothing is replaced. Without the API sending does not work."],
+        ["The form also accepts an empty message", "no", "The test always sends “Hello!”. It only finds bugs on its way."],
+      ],
+      words: [['page.goto("/contact")', "Opens a page."], ['page.getByLabel("Message").fill("...")', "Fills a field, found by its label."], ['page.getByPlaceholder("Search").fill("...")', "Fills a field, found by its placeholder."], ['page.getByRole("button", { name: "Send" }).click()', "Clicks a button. Always with await."], ["await expect(page).toHaveURL(...)", "Waits until the address is right. A regular expression works for changing parts."], ["await expect(...).toBeVisible()", "Waits until the element is visible."], ["Date.now()", "The current time as a number. This gives test data a unique name."]],
+    },
+  };
+  for (const [id, t] of Object.entries(INTRO)) {
+    const el = $(`.level[data-level="${id}"]`);
+    el.innerHTML = `
+      <div class="card"><dl class="facts">${t.facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>
+      <h3>How it runs</h3>
+      <div class="card"><div class="run"></div></div>
+      <h3>What does this test notice?</h3>
+      <p>Imagine the following happens in the app. Does the test above turn red?</p>
+      <div class="sorter"></div>
+      <div class="row"><span class="mono score-line"></span><button class="btn again" type="button">Start over</button></div>
+      <details class="more"><summary>Commands to look up</summary><div style="overflow-x:auto"><table class="mini"><tbody>${t.words.map(([c, d]) => `<tr><td><code>${esc(c)}</code></td><td>${esc(d)}</td></tr>`).join("")}</tbody></table></div></details>
+      <p><a class="next-link" href="#test-${t.puzzle}">In the task you build test ${t.puzzle} for this →</a></p>`;
+    let ran = false, sorted = false;
+    const check = () => { if (ran && sorted) mark(id); };
+    Lab.walk($(".run", el), t, () => { ran = true; check(); });
+    Lab.sorter($(".sorter", el), $(".score-line", el), $(".again", el), t.catches, [["yes", "Turns red"], ["no", "Stays green"]], () => { sorted = true; check(); });
+  }
+
+  /* ---------- welche Ebene ---------- */
   Lab.sorter($("#sorter"), $("#sortScore"), $("#sortReset"), [
     ["getRecipes / getRecipe in app/lib/recipes.ts", "unit", "Only fetch is replaced."],
     ["createRecipe Server Action: what is sent to the API", "unit", "revalidatePath and redirect are replaced; they only work on the Next.js server."],
@@ -157,39 +433,13 @@
     ["404 page, menu, images", "e2e", "Layout and navigation only exist in the real app."],
   ], [["unit", "Unit"], ["comp", "Component"], ["int", "Integration"], ["e2e", "E2E"]], () => mark("where"));
 
-  /* ---------- stand-ins ---------- */
+  /* ---------- Attrappen ---------- */
   const parts = [["Test", "*.test.ts"], ["Code under test", ""], ["Neighbour modules", "next/navigation"], ["fetch", "global"], ["Network", "HTTP"], ["API", "localhost:3000"]];
   const tools = {
-    stub: { under: "getRecipe()", states: ["real", "real", "unused", "fake", "unused", "unused"], code: `const fetchMock = vi.fn();
-vi.stubGlobal("fetch", fetchMock);
-
-fetchMock.mockResolvedValue(jsonResponse({ error: "Recipe not found" }, 404));
-expect(await getRecipe("99")).toBeNull();
-
-afterEach(() => vi.unstubAllGlobals());`, text: "The global fetch is replaced by a function whose result the test defines. Nothing leaves the process. Typical for unit tests of app/lib/recipes.ts." },
-    mock: { under: "createRecipe()", states: ["real", "real", "fake", "fake", "unused", "unused"], code: `const { revalidatePath, redirect } = vi.hoisted(() => ({
-  revalidatePath: vi.fn(),
-  redirect: vi.fn((url: string) => { throw new Error(\`NEXT_REDIRECT:\${url}\`); }),
-}));
-vi.mock("next/cache", () => ({ revalidatePath }));
-vi.mock("next/navigation", () => ({ redirect }));
-
-await expect(createRecipe(initial, formData())).rejects.toThrow("NEXT_REDIRECT:/recipes/4");
-expect(revalidatePath).toHaveBeenCalledWith("/recipes");`, text: "Replaces whole modules for the entire test file. vi.mock is hoisted to the top of the file, so the fakes are created with vi.hoisted. The fake redirect throws like the real one, so code after it can never run." },
-    fn: { under: "<AddRecipeForm />", states: ["real", "real", "fake", "unused", "unused", "unused"], code: `const { createRecipe } = vi.hoisted(() => ({ createRecipe: vi.fn() }));
-vi.mock("../../app/actions/recipes", () => ({ createRecipe }));
-
-createRecipe.mockResolvedValue({ error: "Invalid recipe data", details: ["title is required"] });
-render(<AddRecipeForm />);
-await user.click(screen.getByRole("button", { name: "Save recipe" }));
-expect(await screen.findByRole("alert")).toHaveTextContent("title is required");`, text: "A fake function that remembers its calls (toHaveBeenCalledWith) and returns what the test wants. Here it stands in for the Server Action in a component test." },
-    msw: { under: "page + action", states: ["real", "real", "real", "real", "fake", "unused"], code: `const server = setupServer(
-  http.get("http://localhost:3000/recipes", () => HttpResponse.json(recipes)),
-);
-beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
-
-render(await RecipesPage());
-expect(screen.getAllByRole("link", { name: "Details" })).toHaveLength(3);`, text: "MSW does not replace fetch: the code calls the real fetch, and MSW intercepts the request in the network layer and answers. Only the outside world is replaced: integration test." },
+    stub: { under: "getRecipe()", states: ["real", "real", "unused", "fake", "unused", "unused"], code: T.stub, text: "The global fetch is replaced by a function whose result the test defines. Nothing leaves the process. Typical for unit tests of app/lib/recipes.ts." },
+    mock: { under: "createRecipe()", states: ["real", "real", "fake", "fake", "unused", "unused"], code: T.mock, text: T.mockText },
+    fn: { under: "<AddRecipeForm />", states: ["real", "real", "fake", "unused", "unused", "unused"], code: T.fn, text: "A fake function that remembers its calls (toHaveBeenCalledWith) and returns what the test wants. Here it stands in for the Server Action in a component test." },
+    msw: { under: "page + action", states: ["real", "real", "real", "real", "fake", "unused"], code: T.msw, text: "MSW does not replace fetch: the code calls the real fetch, and MSW intercepts the request in the network layer and answers. Only the outside world is replaced: integration test." },
   };
   const seenTool = new Set();
   function showTool(k) {
@@ -211,33 +461,570 @@ expect(screen.getAllByRole("link", { name: "Details" })).toHaveLength(3);`, text
     ['expect(screen.getAllByPlaceholderText("Ingredient")).toHaveLength(2)', "assert", "One row more than before."],
   ], [["arrange", "Arrange"], ["act", "Act"], ["assert", "Assert"]], () => mark("aaa"));
 
-  /* ---------- mutations ---------- */
-  const muts = [
-    { red: [["unit", "recipes-lib.test.ts › returns null on 404"], ["int", "pages.test.tsx › calls notFound on 404"]], text: "Unit and integration both turn red. The unit test points straight at getRecipe." },
-    { red: [["unit", "create-recipe-action.test.ts › omits an empty image"]], text: "Only the unit test notices: the empty file field is now sent. No other level checks this detail." },
-    { red: [["comp", "AddRecipeForm.test.tsx › starts with one row and no remove button"], ["e2e", "add-recipe.spec.ts › adds and removes ingredient rows"]], text: "Component test and E2E test. The component test is faster and names the component." },
-    { red: [["int", "add-recipe-flow.test.tsx › sends multipart/form-data with the expected fields"]], text: "The integration test checks what really arrives at the (MSW) API." },
-    { red: [["comp", "Header.test.tsx › Header shows every menu item with its target"], ["e2e", "navigation.spec.ts › menu leads to every page"]], text: "Component and E2E. A red E2E test alone would only say that something somewhere no longer fits." },
+  /* ---------- roadmap: state of the task, only in this browser ---------- */
+  const TASK_KEY = "macrobite-lab:tasks";
+  let tasks = {};
+  try { tasks = JSON.parse(localStorage.getItem(TASK_KEY)) ?? {}; } catch {}
+  function setTask(id, what, on = true) {
+    tasks[id] = { ...tasks[id], [what]: on };
+    try { localStorage.setItem(TASK_KEY, JSON.stringify(tasks)); } catch {}
+    renderPlan();
+  }
+  const PLAN = [
+    { id: "teil1", group: "Part 1 · Unit and component", title: "Which test fits?", text: "Look at the test levels, practise assigning, then the sheet", href: "#levels", check: "In the report" },
+    { id: "starter", title: "Get the project", text: "Set up the starter project until one test is green and five are red", href: "#starter", check: "Set up" },
+    { id: "intro1", title: "Get to know unit and component tests", text: "Step through one example each", href: "#unit", chapters: ["unit", "component"] },
+    { id: "1b", title: "Test 1a and 1b (unit)", text: "First fix the bug 1a reports. Then 1b: getRecipe returns null on 404", href: "#test-1b" },
+    { id: "2b", title: "Test 2a and 2b (component)", text: "First fix the bug 2a reports. Then 2b: + Ingredient adds a row", href: "#test-2b" },
+    { id: "protokoll1", title: "Report and presentation", text: "Fill in section part 1, practise the review questions, present one test, upload", check: "Done" },
+    { id: "intro2", group: "Part 2 · Integration and E2E", title: "Get to know integration and E2E tests", text: "Step through one example each", href: "#integration", chapters: ["integration", "e2e"] },
+    { id: "3b", title: "Test 3b (integration)", text: "Error when the API answers with 500", href: "#test-3b" },
+    { id: "4b", title: "Test 4b (E2E)", text: "A new recipe ends up on its detail page", href: "#test-4b" },
+    { id: "protokoll2", title: "Report and presentation", text: "Fill in section part 2, practise the review questions, present one test, upload", check: "Done" },
+    { id: "partner", group: "Pair task", title: "Find our bug", text: "Plan and write two tests, hide one bug", href: "#mutate", check: "Done" },
   ];
+  const seen = (t) => { const d = Lab.loadAll()["07"]?.done ?? []; return t.chapters.filter((c) => d.includes(c)); };
+  const isDone = (t) => Boolean(t.chapters ? seen(t).length === t.chapters.length : t.check ? tasks[t.id]?.done : tasks[t.id]?.green);
+  function renderPlan() {
+    const next = PLAN.find((t) => !isDone(t));
+    const focused = document.activeElement?.dataset?.task;
+    $("#planList").innerHTML = PLAN.map((t) => {
+      const s = tasks[t.id] ?? {};
+      const steps = t.chapters
+        ? `<div class="steps">${t.chapters.map((c) => `<span class="${seen(t).includes(c) ? "on" : ""}">${seen(t).includes(c) ? "✓" : "○"} ${{ unit: "Unit", component: "Component", integration: "Integration", e2e: "E2E" }[c]}</span>`).join("")}</div>`
+        : t.check
+        ? `<label><input type="checkbox" data-task="${t.id}" ${s.done ? "checked" : ""}> ${esc(t.check)}</label>`
+        : `<div class="steps">${[["lab", "built"], ["tried", "tried"], ["green", "green in project"], ["red", "extra: red once"]].map(([k, l]) => `<span class="${s[k] ? "on" : ""}">${s[k] ? "✓" : "○"} ${l}</span>`).join("")}</div>`;
+      const name = t.href ? `<a href="${t.href}">${esc(t.title)}</a>` : esc(t.title);
+      return `${t.group ? `<li class="plan-part">${esc(t.group)}</li>` : ""}<li class="${t === next ? "next" : ""}"><div><b>${name}</b>${t === next ? " ← next" : ""}<small>${esc(t.text)}</small></div>${steps}</li>`;
+    }).join("");
+    if (focused) $(`#planList [data-task="${focused}"]`)?.focus();
+  }
+  $("#planList").addEventListener("change", (e) => setTask(e.target.dataset.task, "done", e.target.checked));
+  renderPlan();
+  $("#pyr").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) showLevel(b.dataset.v); });
+  showLevel("unit");
+
+  /* ---------- nach dem Baukasten: weiter im Projekt ---------- */
+  const RED = {
+    "1b": ["app/lib/recipes.ts", "In getRecipe", "if (res.status === 404)", "if (false)"],
+    "2b": ["app/components/AddRecipeForm.tsx", "At the button + Ingredient", "setRows([...rows, Math.max(...rows) + 1])", "setRows(rows)"],
+    "3b": ["app/lib/recipes.ts", "In getRecipes", "if (!res.ok)", "if (false)"],
+    "4b": ["app/recipes/[id]/page.tsx", "In the heading <h1>", "{recipe.title}", "{recipe.description}"],
+  };
+  const HINTS = [
+    [/× getRecipe puts the API address/, "Test 1a is red. The bug it reports is still in app/. Compare Expected and Received and fix it first."],
+    [/× RecipeGrid links every card/, "Test 2a is red. The bug it reports is still in app/. Compare the expected address with the received one and fix it first."],
+    [/expected any number of assertion/, "The check is still missing in test b. Probably the old gap test is still in the file."],
+    [/Executable doesn't exist/, "The browser for Playwright is missing: npx playwright install chromium"],
+    [/Received string:\s+"[^"]*\/recipes\/add"/, "The form was not sent. Is a required field still missing instead of the line TODO?"],
+    [/✘[^\n]*the start page leads to the recipes/, "Test 4a is red too. Is the API running on port 3000, and does it contain data?"],
+    [/SyntaxError|Transform failed|PARSE_ERROR|Unexpected token/i, "The file contains a syntax error. Often a bracket is missing, or something is left over from the old test."],
+    [/is not defined/, "A name is unknown. Are the imports still at the top of the file?"],
+  ];
+  // label, textarea and button for pasted terminal output; check(text) returns [good, message]
+  function pasteBox(el, id, placeholder, check) {
+    el.insertAdjacentHTML("beforeend", `<label for="out-${id}">Paste the output from the terminal here</label>
+      <textarea id="out-${id}" spellcheck="false" autocomplete="off" placeholder="${esc(placeholder)}"></textarea>
+      <div class="row"><button class="btn primary judge" type="button">Check output</button></div>
+      <p class="verdict-line" role="status"></p>`);
+    const area = $("textarea", el), line = $(".verdict-line", el);
+    $(".judge", el).addEventListener("click", () => {
+      const [good, text] = area.value.trim() ? check(area.value) : [false, "Paste the output first."];
+      line.className = `verdict-line ${good ? "good" : "notyet"}`; line.textContent = text;
+      if (!area.value.trim()) area.focus();
+    });
+  }
+  const cmdRow = (c) => `<div class="row"><code class="cmd">${esc(c)}</code><button class="btn copy" type="button" aria-label="Copy: ${esc(c)}">Copy</button><span class="b-tip" role="status"></span></div>`;
+  const wireCopy = (root) => $$(".copy", root).forEach((b) => { const c = b.previousElementSibling; Lab.copyButton(b, b.nextElementSibling, () => c.textContent, c); });
+
+  /* ---------- Starter-Projekt ---------- */
+  const GET = {
+    clone: ["Open a terminal in your school folder and get the project:", ["git clone -b starter/testing https://github.com/Die-Spengergasse/sj2627-wmc-4ehif-macrobite-webapp-michel-spg.git testing", "cd testing"]],
+    zip: ["Unzip macrobite-webapp-starter-testing.zip from Moodle. Open a terminal in the folder testing and create a repository:", ["git init", "git add -A", 'git commit -m "Start"']],
+  };
+  const STEPS = [
+    ["Create your own branch and change into the project folder. All further commands run there:", ["git switch -c feature/testing-exercise", "cd macrobite-webapp"]],
+    ["Install the packages and the browser for Playwright. This takes a while the first time. You need Node.js 22.12 or newer, node -v shows it.", ["npm ci", "npx playwright install chromium"]],
+    ["Run all tests. One is green, five are red: exactly as intended.", ["npx vitest run"]],
+  ];
+  const API_STEPS = [
+    ["Stop any other WebApp on port 3001. Otherwise Playwright tests the wrong one."],
+    ["Open a second terminal in the folder of your macrobite-api. Fill the database with the sample recipes (your own recipes are lost) and start the API:", ["npm run db:seed", "npm run dev"]],
+    ["Open http://localhost:3000/recipes in the browser. If you see recipes as JSON, everything is ready. Playwright starts the WebApp itself."],
+  ];
+  const BUG_STEPS = [
+    ["Run the file with the red test a:", ["npx vitest run exercise-unit", "npx vitest run exercise-component"]],
+    ["Read the message. Expected is what the test expects. Received is what the app delivered. What is missing, or what is too much?"],
+    ["Find the place in app/ and fix it. You do not change the test, it describes what is right."],
+    ["Run the test again. Once a is green, save your fix. Otherwise git restore app brings the bug back later.", ['git commit -am "FIX 1a"', 'git commit -am "FIX 2a"']],
+  ];
+  const howto = (el, steps) => { el.innerHTML = steps.map(([t, cmds]) => `<li><p>${esc(t)}</p>${cmds ? `<div class="cmds">${cmds.map(cmdRow).join("")}</div>` : ""}</li>`).join(""); wireCopy(el); };
+  const showGet = (v) => howto($("#starterSteps"), [GET[v], ...STEPS]);
+  seg($("#getSeg"), showGet); showGet("clone"); howto($("#apiSteps"), API_STEPS); howto($("#bugSteps"), BUG_STEPS);
+  const SETUP_HINTS = [
+    [/npm\.ps1|npx\.ps1|running scripts is disabled|Ausführung von Skripts|PSSecurityException/i, "PowerShell blocks npm. Use the command prompt (cmd) or Git Bash."],
+    [/Repository not found|Authentication failed|could not read Username|Permission denied/i, "You have no access to the repository. Take the ZIP from Moodle."],
+    [/can only install with an existing package-lock|ENOENT[^\n]*package\.json|No test files found|canceled due to missing packages/, "You are in the wrong folder, or npm ci has not run yet. Change into testing/macrobite-webapp with cd and run npm ci there."],
+    [/EBADENGINE|Unsupported engine/, "Your Node.js version does not fit. You need 22.12 or newer, check with node -v."],
+    [/EPERM|EBUSY/, "A file is locked. Stop the dev server and other programs in the folder, then run npm ci again."],
+    [/Cannot find (module|package)|ERR_MODULE_NOT_FOUND/, "Packages are missing. Run npm ci in the folder macrobite-webapp."],
+  ];
+  pasteBox($("#starterCheck"), "starter", "RUN  v5 ... Tests  5 failed | 1 passed (6)", (raw) => {
+    const out = raw.replace(/\x1b\[[0-9;]*m/g, ""), m = [...out.matchAll(/Tests\s+(?:(\d+) failed \| )?(\d+) passed/g)].at(-1);
+    const failed = Number(m?.[1] ?? 0), passed = Number(m?.[2] ?? 0);
+    if (m && passed + failed === 6 && passed >= 1) { setTask("starter", "done"); return [true, failed === 5 ? "✓ One green, five red: your project is ready. Carry on with the bug test 1a reports." : "✓ Your project is ready, and you have already completed some of the tests."]; }
+    const hint = SETUP_HINTS.find(([re]) => re.test(out))?.[1];
+    if (hint) return [false, hint];
+    if (m) return [false, `Six tests are expected: one green, five red. You have ${passed} green and ${failed} red. Run npx vitest run without any further name in the starter project.`];
+    return [false, "The line with “Tests … failed | … passed” is missing. Copy everything from the command npx vitest run on."];
+  });
+
+  // reads the output of Vitest or Playwright; returns { state: "green" | "red" | "unclear", text }
+  function judge(raw, p) {
+    const out = raw.replace(/\x1b\[[0-9;]*m/g, "");
+    const e2e = p.id === "4b", count = (w) => Number([...out.matchAll(new RegExp(`(\\d+) ${w}`, "g"))].at(-1)?.[1] ?? 0);
+    if (/No test files found|No tests found/.test(out)) return { state: "unclear", text: `No test file was found. Are you in the folder macrobite-webapp? The command is: ${p.run}` };
+    if (!/\d+ (passed|failed|skipped)/.test(out)) return { state: "unclear", text: "This does not look like the output of a test run. Copy everything from the command on, including the lines with passed or failed." };
+    const other = puzzles.find((x) => x.id !== p.id && out.includes(x.file.split("/").pop()) && !out.includes(p.file.split("/").pop()));
+    if (other || e2e !== /\[chromium\]/.test(out)) return { state: "unclear", text: `This is the output of a different test. For ${p.id} you need: ${p.run}` };
+    if (count("failed")) {
+      const own = out.includes(p.name), hint = HINTS.find(([re]) => re.test(out))?.[1], line = out.match(/^.*Error: .*$/m)?.[0].trim();
+      return { state: own ? "red" : "unclear", hint, text: hint ?? (line ? `Read this line carefully:\n${line}` : "Read the lines below the red test.") };
+    }
+    if (count("skipped")) return { state: "unclear", text: e2e ? "A test was skipped. Is .fixme still in front of the test?" : "A test was skipped. Run the whole file without -t." };
+    if (count("passed") < 2) return { state: "unclear", text: "Only one test ran. The file should contain a and b." };
+    return { state: "green", text: "" };
+  }
+  function follow(p, result) {
+    const [file, where, from, to] = RED[p.id], e2e = p.id === "4b";
+    const el = document.createElement("div"); el.className = "follow";
+    el.innerHTML = `<h3>Step 3: run it in the starter project</h3>
+      <p>The lab only shows recorded output. Your test only really runs in the project. Not set up yet? <a href="#starter">Go to the guide</a></p>
+      <ol class="howto">
+        ${p.id === "1b" || p.id === "2b" ? `<li>Is test ${p.id.replace("b", "a")} still red? Then first fix the <a href="#bugs">bug in the app</a> it reports.</li>` : ""}
+        <li>Copy the finished test above.</li>
+        <li>Open <code>${esc(p.file)}</code> and find the comment <code>// ${p.id}: your turn</code>.</li>
+        <li>Replace the whole test below it with the copied one.${e2e ? " The old <code>test.fixme</code> disappears with it." : ""}</li>
+        ${e2e ? "<li>Instead of the line <code>// TODO</code> write the remaining required fields. Label: <code>await page.getByLabel(\"Description\").fill(\"...\");</code>, placeholder: <code>await page.getByPlaceholder(\"Ingredient\").fill(\"...\");</code></li><li>Start the API on port 3000. <a href=\"#apiHelp\">How to do it</a></li>" : ""}
+        <li>Run the test:${cmdRow(p.run)}</li>
+      </ol>
+      <div class="paste"></div>
+      <div class="red" hidden><h3>For the fast ones: make it red in the project too</h3>
+        <p>Build the bug from the trial run in for real. ${esc(where)} in <code>${esc(file)}</code>: replace <code>${esc(from)}</code> with <code>${esc(to)}</code>. Run the test again, paste the output above and check it. Then undo everything: <code>git restore app</code> (the fix from a has to be committed before)</p></div>`;
+    result.appendChild(el);
+    const red = $(".red", el);
+    wireCopy(el);
+    red.hidden = !tasks[p.id]?.green;
+    pasteBox($(".paste", el), p.id, e2e ? "Running 2 tests using 2 workers ..." : "RUN  v5 ... Tests  2 passed (2)", (raw) => {
+      const r = judge(raw, p), wasGreen = tasks[p.id]?.green;
+      if (r.state === "green") { setTask(p.id, "green"); red.hidden = false; return [true, `✓ Both tests are green. ${p.id} is done in the project.`]; }
+      if (r.state === "red" && wasGreen && !r.hint) { setTask(p.id, "red"); return [true, `✓ Red, as it should be. The test finds the bug. Now undo with git restore app.\n${r.text}`]; }
+      return [false, `Not yet. ${r.text}`];
+    });
+  }
+
+  /* ---------- Probelauf: den gebauten Test im Lab durchgehen ---------- */
+  // red: shortened recordings of real runs with the change from RED
+  const RUN = {
+    "1b": {
+      chain: [["Test", "exercise-unit", "real"], ["getRecipe()", "real", "real"], ["fetch", "stand-in", "fake"], ["API", "not reached", "unused"]],
+      on: { mock: 2, stub: 2, call: 1, expect: 0 }, after: "Green: getRecipe turned the 404 response into null.",
+      fail: "call", failText: "getRecipe no longer recognises the 404 and throws an error. The test stops here.",
+      red: ["   × getRecipe returns null on 404", "Error: Failed to load recipe 99 (HTTP 404)", " ❯ getRecipe app/lib/recipes.ts"],
+      redAfter: "Red. The message names the function and the line. That is exactly what unit tests are good for.",
+    },
+    "2b": {
+      chain: [["Test", "exercise-component", "real"], ["<AddRecipeForm />", "real", "real"], ["createRecipe", "stand-in", "fake"], ["API", "not reached", "unused"]],
+      on: { user: 0, render: 1, click: 1, all: 1 }, after: "Green: after the click there are two rows.",
+      fail: "all", failText: "The click did nothing. There is only one field instead of two.",
+      red: ["   × + Ingredient adds a row", "AssertionError: expected [ <input …(4)></input> ] to have a length of 2 but got 1", "- 2", "+ 1"],
+      redAfter: "Red. The message counts: expected 2, got 1.",
+    },
+    "3b": {
+      chain: [["Test", "exercise-integration", "real"], ["RecipesPage", "real", "real"], ["getRecipes + fetch", "real", "real"], ["API", "played by MSW", "fake"]],
+      on: { use: 3, rejects: 2 }, after: "Green: the error from getRecipes reached the page.",
+      fail: "rejects", failText: "getRecipes no longer checks the status and tries to read the empty response as JSON. That gives a different error.",
+      red: ["   × /recipes throws an error when the API answers with 500", 'Expected: "HTTP 500"', 'Received: "Unexpected end of JSON input"'],
+      redAfter: "Red. The page does throw an error, but the wrong one. That is why the test checks the text too.",
+    },
+    "4b": {
+      chain: [["Test", "Playwright", "real"], ["Browser", "Chromium", "real"], ["Web app", "Next.js", "real"], ["API + database", "real", "real"]],
+      on: { title: 0, goto: 1, fill: 1, todo: 1, save: 3, url: 2, heading: 1 }, after: "Green once you have also added the remaining fields in the project. In the lab we pretend they are already filled in.",
+      fail: "heading", failText: "The address is right, but the heading shows the description. The test waits ten seconds in vain for the title.",
+      red: ["  ✘  1 [chromium] › e2e/exercise-e2e.spec.ts › a new recipe ends up on its detail page (10.4s)", "    Error: expect(locator).toBeVisible() failed", "    Error: element(s) not found"],
+      redAfter: "Red, but the message only says what is missing, not in which file the bug is.",
+    },
+  };
+  function tryOut(p, el, steps) {
+    const r = RUN[p.id], [file, where, from, to] = RED[p.id], e2e = p.id === "4b", cmd = ["in", `$ ${p.run}`];
+    const ran = new Set();
+    el.innerHTML = `<h3>Step 2: try it in the lab</h3>
+      <p>Step through your test line by line, first with the correct app, then with a bug in the app.</p>
+      <div class="seg" role="group" aria-label="State of the app"><button type="button" aria-pressed="true" data-v="ok">App is correct</button><button type="button" aria-pressed="false" data-v="bug">App has a bug</button></div>
+      <p class="bug" hidden>${esc(where)} in <code>${esc(file)}</code> it now says <code>${esc(to)}</code> instead of <code>${esc(from)}</code>.</p>
+      <div class="run"></div>`;
+    const show = (v) => {
+      const bug = v === "bug", run = $(".run", el);
+      $(".bug", el).hidden = !bug;
+      Lab.walk(run, {
+        head: `test("${p.name}", ${p.async}`, chain: r.chain, steps: steps.map((s) => ({ ...s, on: r.on[s.id] })),
+        fail: bug ? { at: steps.findIndex((s) => s.id === r.fail), text: r.failText } : undefined,
+        term: bug ? [cmd, ...r.red.map((t) => ["err", t]), ["err", e2e ? "  1 failed, 1 passed" : "      Tests  1 failed | 1 passed (2)"]]
+          : [cmd, ["ok", e2e ? "  2 passed" : "      Tests  2 passed (2)"]],
+        after: bug ? r.redAfter : r.after,
+      }, () => { ran.add(v); if (ran.size === 2) setTask(p.id, "tried"); });
+    };
+    seg($(".seg", el), show); show("ok");
+  }
+
+  /* ---------- Baukasten ---------- */
+  const puzzles = [
+ {
+  "id": "1b",
+  "level": "Unit",
+  "intro_id": "unit",
+  "goal": "getRecipe returns null when the API answers with 404.",
+  "name": "getRecipe returns null on 404",
+  "async": "async () => {",
+  "file": "tests/unit/exercise-unit.test.ts",
+  "run": "npx vitest run exercise-unit",
+  "intro": "All blocks are needed. Only the order is missing.",
+  "slots": [
+   [
+    "arrange",
+    "Arrange"
+   ],
+   [
+    "act",
+    "Act"
+   ],
+   [
+    "assert",
+    "Assert"
+   ]
+  ],
+  "blocks": [
+   {
+    "id": "stub",
+    "slot": "arrange",
+    "after": [
+     "mock"
+    ],
+    "code": "vi.stubGlobal(\"fetch\", fetchMock);",
+    "why": "From now on the app calls the double.",
+    "wrong": "This prepares the test. The double has to exist before."
+   },
+   {
+    "id": "expect",
+    "slot": "assert",
+    "code": "expect(recipe).toBeNull();",
+    "why": "Compares the result with the expectation.",
+    "wrong": "expect checks the result. That only works at the very end."
+   },
+   {
+    "id": "mock",
+    "slot": "arrange",
+    "code": "const fetchMock = vi.fn().mockResolvedValue(\n  Response.json({ error: \"Recipe not found\" }, { status: 404 }),\n);",
+    "why": "Defines what the double answers.",
+    "wrong": "Here the double is created. That is preparation."
+   },
+   {
+    "id": "call",
+    "slot": "act",
+    "code": "const recipe = await getRecipe(\"99\");",
+    "why": "The one thing the test does.",
+    "wrong": "Here the function in question runs."
+   }
+  ]
+ },
+ {
+  "id": "2b",
+  "level": "Component",
+  "intro_id": "component",
+  "goal": "A click on + Ingredient adds a row.",
+  "name": "+ Ingredient adds a row",
+  "async": "async () => {",
+  "file": "tests/components/exercise-component.test.tsx",
+  "run": "npx vitest run exercise-component",
+  "intro": "Careful: two blocks are wrong and are left over.",
+  "slots": [
+   [
+    "arrange",
+    "Arrange"
+   ],
+   [
+    "act",
+    "Act"
+   ],
+   [
+    "assert",
+    "Assert"
+   ]
+  ],
+  "blocks": [
+   {
+    "id": "get",
+    "code": "expect(screen.getByPlaceholderText(\"Ingredient\")).toHaveLength(2);",
+    "wrong": "getBy returns exactly one element. After the click there are two, so getBy stops with an error."
+   },
+   {
+    "id": "click",
+    "slot": "act",
+    "after": [
+     "user",
+     "render"
+    ],
+    "code": "await user.click(screen.getByRole(\"button\", { name: \"+ Ingredient\" }));",
+    "why": "The action of the user.",
+    "wrong": "You click after everything is prepared."
+   },
+   {
+    "id": "render",
+    "slot": "arrange",
+    "code": "render(<AddRecipeForm />);",
+    "why": "Draws the form.",
+    "wrong": "Without the form there is nothing to click. That is preparation."
+   },
+   {
+    "id": "noawait",
+    "code": "user.click(screen.getByRole(\"button\", { name: \"+ Ingredient\" }));",
+    "wrong": "await is missing. The test checks before the click is finished."
+   },
+   {
+    "id": "all",
+    "slot": "assert",
+    "code": "expect(screen.getAllByPlaceholderText(\"Ingredient\")).toHaveLength(2);",
+    "why": "getAllBy returns a list you can count.",
+    "wrong": "Counting happens at the end."
+   },
+   {
+    "id": "user",
+    "slot": "arrange",
+    "code": "const user = userEvent.setup();",
+    "why": "A user who clicks and types.",
+    "wrong": "You need the user before the click."
+   }
+  ]
+ },
+ {
+  "id": "3b",
+  "level": "Integration",
+  "intro_id": "integration",
+  "goal": "The page /recipes throws an error when the API answers with 500.",
+  "name": "/recipes throws an error when the API answers with 500",
+  "async": "async () => {",
+  "file": "tests/integration/exercise-integration.test.tsx",
+  "run": "npx vitest run exercise-integration",
+  "intro": "One block has a gap: choose the status. Two blocks are wrong.",
+  "slots": [
+   [
+    "arrange",
+    "Arrange"
+   ],
+   [
+    "act",
+    "Act and Assert"
+   ]
+  ],
+  "blocks": [
+   {
+    "id": "render",
+    "code": "render(await RecipesPage());",
+    "wrong": "The page throws an error before there is anything to render."
+   },
+   {
+    "id": "rejects",
+    "slot": "act",
+    "after": [
+     "use"
+    ],
+    "code": "await expect(RecipesPage()).rejects.toThrow(\"HTTP 500\");",
+    "why": "Call and check in one: the call has to end with this error.",
+    "wrong": "Here the page is called. The answer of the API has to be fixed before."
+   },
+   {
+    "id": "noawait",
+    "code": "expect(RecipesPage()).rejects.toThrow(\"HTTP 500\");",
+    "wrong": "await is missing. The test ends before anything was checked."
+   },
+   {
+    "id": "use",
+    "slot": "arrange",
+    "gap": {
+     "options": [
+      "200",
+      "404",
+      "500"
+     ],
+     "correct": "500",
+     "wrong": "Read the name of the test: with which status does the API answer?"
+    },
+    "code": "server.use(\n  http.get(`${API_URL}/recipes`, () =>\n    new HttpResponse(null, { status: ___ }),\n  ),\n);",
+    "why": "Only in this test the fake API answers differently.",
+    "wrong": "This defines the answer of the API. That is preparation."
+   }
+  ]
+ },
+ {
+  "id": "4b",
+  "level": "E2E",
+  "intro_id": "e2e",
+  "goal": "A new recipe ends up on its detail page.",
+  "name": "a new recipe ends up on its detail page",
+  "async": "async ({ page }) => {",
+  "file": "e2e/exercise-e2e.spec.ts",
+  "run": "npx playwright test exercise-e2e",
+  "intro": "This is only the skeleton: you add the remaining required fields yourself afterwards. One block is wrong.",
+  "slots": [
+   [
+    "arrange",
+    "Arrange"
+   ],
+   [
+    "act",
+    "Act"
+   ],
+   [
+    "assert",
+    "Assert"
+   ]
+  ],
+  "blocks": [
+   {
+    "id": "todo",
+    "slot": "act",
+    "after": [
+     "goto"
+    ],
+    "before": [
+     "save"
+    ],
+    "code": "// TODO: description, duration, servings, ingredient, amount, instructions",
+    "why": "Here you add the other fields in the project.",
+    "wrong": "The fields have to be filled in before saving."
+   },
+   {
+    "id": "heading",
+    "slot": "assert",
+    "code": "await expect(page.getByRole(\"heading\", { level: 1, name: title })).toBeVisible();",
+    "why": "Your own title proves that it is the right recipe.",
+    "wrong": "You only see that after saving."
+   },
+   {
+    "id": "goto",
+    "slot": "arrange",
+    "code": "await page.goto(\"/recipes/add\");",
+    "why": "Opens the form.",
+    "wrong": "The page has to be open before you fill anything in."
+   },
+   {
+    "id": "wrongurl",
+    "code": "await expect(page).toHaveURL(\"/recipes/add\");",
+    "wrong": "You only stay on /recipes/add if saving fails."
+   },
+   {
+    "id": "save",
+    "slot": "act",
+    "after": [
+     "goto",
+     "fill"
+    ],
+    "code": "await page.getByRole(\"button\", { name: \"Save recipe\" }).click();",
+    "why": "Sends the form.",
+    "wrong": "You save only after everything is filled in."
+   },
+   {
+    "id": "title",
+    "slot": "arrange",
+    "code": "const title = `E2E test recipe ${Date.now()}`;",
+    "why": "With the time of day the title is different in every run.",
+    "wrong": "You need the title when filling in. That is preparation."
+   },
+   {
+    "id": "url",
+    "slot": "assert",
+    "after": [
+     "save"
+    ],
+    "code": "await expect(page).toHaveURL(/\\/recipes\\/\\d+$/);",
+    "why": "Waits for the redirect to /recipes/ and a number.",
+    "wrong": "The redirect only happens after saving."
+   },
+   {
+    "id": "fill",
+    "slot": "act",
+    "after": [
+     "goto",
+     "title"
+    ],
+    "code": "await page.getByLabel(\"Title\").fill(title);",
+    "why": "Fills in the first field.",
+    "wrong": "The user does that after the page is open."
+   }
+  ]
+ }
+];
+  const built = new Set();
+  const boxes = Object.fromEntries(puzzles.map((p) => {
+    const box = document.createElement("div"); $("#buildBoxes").appendChild(box);
+    box.dataset.test = p.id;
+    const trial = document.createElement("div"); trial.className = "follow";
+    Lab.builder(box, p, (steps) => {
+      built.add(p.id);
+      const b = $(`#buildSeg [data-v="${p.id}"]`); if (!b.textContent.endsWith("✓")) b.textContent += " ✓";
+      if (built.size === puzzles.length) mark("builder");
+      tryOut(p, trial, steps);
+      setTask(p.id, "lab");
+    });
+    $(".b-result", box).appendChild(trial);
+    follow(p, $(".b-result", box));
+    return [p.id, box];
+  }));
+  function showPuzzle(id) {
+    const p = puzzles.find((x) => x.id === id);
+    for (const [k, b] of Object.entries(boxes)) b.hidden = k !== id;
+    $$("#buildSeg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === id)));
+    $("#buildGoal").innerHTML = `<strong>Step 1: build.</strong> ${esc(p.goal)} <a href="#${p.intro_id}">Read it again: ${levelName[p.intro_id]}</a>`;
+    $("#buildIntro").textContent = p.intro;
+  }
+  seg($("#buildSeg"), showPuzzle); showPuzzle(puzzles[0].id);
+
+  $("#fileRows").innerHTML = puzzles.map((p) => `<tr><td><a href="#test-${p.id}">${p.id.replace("b", "a")}, ${p.id}</a><br><small>${p.level}</small></td><td><code>${esc(p.file)}</code></td><td>${cmdRow(p.run)}</td></tr>`).join("");
+  wireCopy($("#fileRows"));
+
+  // links like #test-2b (also from the worksheet) open the right puzzle, #apiHelp opens the box.
+  // There is no element with the id test-2b, so the browser does not scroll on its own.
+  function openHash() {
+    const id = location.hash.match(/^#test-(\db)$/)?.[1];
+    if (id && boxes[id]) { showPuzzle(id); $("#buildSeg").scrollIntoView(); }
+    if (location.hash === "#apiHelp") { $("#apiHelp").open = true; $("#apiHelp").scrollIntoView(); }
+  }
+  addEventListener("hashchange", openHash);
+  // a second click on the same link does not change the hash
+  document.addEventListener("click", (e) => { const a = e.target.closest('a[href^="#"]'); if (a && a.getAttribute("href") === location.hash) setTimeout(openHash); });
+  openHash();
+
+  /* ---------- Mutationen ---------- */
   let mutKey = 0; const ranMut = new Set();
   seg($("#mutSeg"), (v) => { mutKey = Number(v); $("#mutTerm").innerHTML = '<div class="dim">$</div>'; $("#mutText").textContent = ""; });
   $("#mutRun").addEventListener("click", async (e) => {
     const b = e.currentTarget; b.disabled = true; ranMut.add(mutKey);
-    const m = muts[mutKey];
+    const m = T.muts[mutKey];
     const lines = [["in", "$ npm run test:run"], ["dim", " RUN  vitest run"]];
     const vitestRed = m.red.filter(([l]) => l !== "e2e");
     for (const [, n] of vitestRed) lines.push(["err", ` ✕ ${n}`]);
-    lines.push([vitestRed.length ? "err" : "ok", ` Tests  ${vitestRed.length ? vitestRed.length + " failed | " : ""}${43 - vitestRed.length} passed (43)`]);
-    lines.push(["in", "$ npm run test:e2e"], ["dim", " Running 10 tests using 1 worker"]);
+    lines.push([vitestRed.length ? "err" : "ok", ` Tests  ${vitestRed.length ? vitestRed.length + " failed | " : ""}${T.vitest - vitestRed.length} passed (${T.vitest})`]);
+    lines.push(["in", "$ npm run test:e2e"], ["dim", ` Running ${T.e2e} tests using 1 worker`]);
     const e2eRed = m.red.filter(([l]) => l === "e2e");
     for (const [, n] of e2eRed) lines.push(["err", ` ✘ ${n}`]);
-    lines.push([e2eRed.length ? "err" : "ok", ` ${e2eRed.length ? e2eRed.length + " failed, " : ""}${10 - e2eRed.length} passed`]);
+    lines.push([e2eRed.length ? "err" : "ok", ` ${e2eRed.length ? e2eRed.length + " failed, " : ""}${T.e2e - e2eRed.length} passed`]);
     await Lab.typeLines($("#mutTerm"), lines, 280);
     $("#mutText").textContent = m.text + " Undo the change afterwards!";
     b.disabled = false; if (ranMut.size >= 3) mark("mutate");
   });
 
-  /* ---------- quiz ---------- */
+  /* ---------- Quiz ---------- */
   Lab.quiz($("#quizBox"), $("#quizScore"), $("#quizReset"), [
     ["Which test checks the redirect to /recipes/4 after saving?", ["Unit test of createRecipe", "Component test", "E2E test"], 2, "Real routing only exists in the real app."],
     ["What does MSW replace?", ["fetch itself", "The API: requests are intercepted in the network layer", "The component"], 1, "The code under test keeps its real fetch."],

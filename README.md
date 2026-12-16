@@ -43,6 +43,21 @@ Die Seiten sind reines HTML, CSS und JavaScript ohne Build-Schritt und ohne exte
 Erledigte Experimente werden nur im Browser gespeichert (`localStorage`, Schlüssel `macrobite-lab:progress`).
 Zurücksetzen mit *Reset progress* auf der Übersicht.
 
+## Verbindung zur Aufgabe
+
+Ein Kapitel mit `data-task="..."` zeigt unter der Überschrift, wo es im Aufgabenblatt gebraucht wird.
+Mit `data-part="..."` beginnt in der Kapitelleiste eine neue Gruppe.
+
+`07-testing.html` führt durch die ganze Aufgabe:
+
+1. *Kennenlernen:* Einführung in Unit-, Komponenten-, Integrations- und E2E-Test mit je einem Beispiel zum Durchgehen.
+2. *Bauen und ausprobieren:* Starter-Projekt einrichten, dann jeden Test bauen, im Lab ausprobieren und im Projekt ausführen.
+3. *Vertiefen:* Attrappen, Tests fehlschlagen lassen, Quiz.
+
+Dazu gibt es einen Fahrplan (Schlüssel `macrobite-lab:tasks`) und eine Prüfung der Terminal-Ausgabe.
+Der Probelauf im Lab zeigt gekürzte Aufzeichnungen echter Testläufe.
+Das Aufgabenblatt verlinkt direkt auf `#starter` und `#test-1b` bis `#test-4b`, diese Namen also nicht ändern.
+
 ## Neue Einheit hinzufügen
 
 1. Seite `NN-thema.html` anlegen, im `<head>` `assets/lab.css` und `assets/theme.js` einbinden.

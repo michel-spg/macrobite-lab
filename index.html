@@ -46,7 +46,7 @@
 (() => {
   const { $, $$, esc, UNITS } = Lab;
   Lab.page();
-  const totals = { "01": 6, "02": 6, "03": 7, "04": 7, "05": 6, "06": 8, "07": 6 };
+  const totals = { "01": 6, "02": 6, "03": 7, "04": 7, "05": 6, "06": 8, "07": 12 };
 
   function render() {
     const prog = Lab.loadAll();
@@ -83,7 +83,7 @@
   rb.addEventListener("click", () => {
     if (!armed) { armed = true; rb.textContent = "Click again to reset"; rb.classList.add("primary"); timer = setTimeout(() => { armed = false; rb.textContent = "Reset progress"; rb.classList.remove("primary"); }, 3000); return; }
     clearTimeout(timer); armed = false; rb.textContent = "Reset progress"; rb.classList.remove("primary");
-    try { localStorage.removeItem("macrobite-lab:progress"); } catch {}
+    try { localStorage.removeItem("macrobite-lab:progress"); localStorage.removeItem("macrobite-lab:tasks"); } catch {}
     render();
   });
 })();
